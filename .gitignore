@@ -21,3 +21,6 @@ playwright-report/
 
 # course material (not ours to redistribute)
 docs/lec 1.pdf
+
+# synthetic preview of the project page results (never publish)
+site/data/results-synthetic.js

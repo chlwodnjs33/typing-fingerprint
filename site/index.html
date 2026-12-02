@@ -42,6 +42,7 @@
   --pending-bg: #191919; --shadow: none;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.65 Inter, system-ui, sans-serif; }
 a { color: var(--accent); text-decoration: none; }
@@ -165,6 +166,60 @@ svg.episode .blabel { font-weight: 600; fill: var(--text); }
 .pending-fig .rq { margin-top: auto; padding-top: 10px; font-size: 13px; color: var(--accent); font-weight: 500; }
 .banner { border-left: 3px solid var(--delete); padding: 10px 14px; background: var(--surface); border-radius: 0 10px 10px 0; font-size: 15px; margin: 14px 0 20px; }
 
+/* charts */
+:root { --s1: #257de0; --sbase: #8f8f8f; --g-rhythm: #257de0; --g-errors: #f47230; --g-correction: #00b894; --grid: #ececea; }
+:root[data-theme="dark"] { --s1: #338ced; --sbase: #8a8a8a; --g-rhythm: #338ced; --g-errors: #e76624; --g-correction: #00a888; --grid: #2a2a2a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s1: #338ced; --sbase: #8a8a8a; --g-rhythm: #338ced; --g-errors: #e76624; --g-correction: #00a888; --grid: #2a2a2a; } }
+.chart { margin: 0 0 22px; }
+.fig-title { margin: 0; font-size: 20px; }
+.fig-sub { margin: 4px 0 12px; font-size: 14px; color: var(--text-2); }
+.rq-tag { display: inline-block; margin-left: 6px; font-size: 11.5px; font-weight: 600; color: var(--accent); letter-spacing: .03em; }
+.chart-body { width: 100%; }
+.chart-body.center { display: flex; justify-content: center; }
+.chart-legend { margin: 0 0 6px; flex-wrap: wrap; }
+svg.chart-svg { display: block; overflow: visible; font-family: Inter, sans-serif; }
+svg.chart-svg .grid { stroke: var(--grid); stroke-width: 1; }
+svg.chart-svg .base, svg.chart-svg .zero { stroke: var(--text-3); stroke-width: 1; }
+svg.chart-svg .chance { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+svg.chart-svg .tick { fill: var(--text-3); font-size: 11.5px; }
+svg.chart-svg .axis-title { fill: var(--text-2); font-size: 12.5px; }
+svg.chart-svg .row-lbl { fill: var(--text); font-size: 13.5px; }
+svg.chart-svg .row-lbl.strong, svg.chart-svg .strong { font-weight: 600; }
+svg.chart-svg .row-sub { fill: var(--text-3); font-size: 12px; font-weight: 400; }
+svg.chart-svg .val { fill: var(--text); font-size: 12.5px; font-weight: 500; }
+svg.chart-svg .chance-lbl { fill: var(--text-2); font-size: 11.5px; }
+svg.chart-svg .direct { font-size: 12.5px; font-weight: 600; fill: var(--text); }
+svg.chart-svg .ci { stroke-width: 2.5; stroke-linecap: round; }
+svg.chart-svg .line { stroke-width: 2; fill: none; }
+svg.chart-svg .dot { stroke: var(--surface); stroke-width: 2; }
+svg.chart-svg .s1 .ci, svg.chart-svg .s1 .line { stroke: var(--s1); }
+svg.chart-svg .s1 .dot { fill: var(--s1); }
+svg.chart-svg .sbase .ci, svg.chart-svg .sbase .line { stroke: var(--sbase); }
+svg.chart-svg .sbase .dot { fill: var(--sbase); }
+svg.chart-svg .hit { fill: transparent; }
+svg.chart-svg .heat { fill: var(--s1); }
+svg.chart-svg .heat-bg { fill: var(--surface-2); }
+svg.chart-svg .bar.g-rhythm { fill: var(--g-rhythm); }
+svg.chart-svg .bar.g-errors { fill: var(--g-errors); }
+svg.chart-svg .bar.g-correction { fill: var(--g-correction); }
+.legend .key-dot, .legend .key-sq, .legend .key-dash { display: inline-block; margin-right: 6px; vertical-align: 1px; }
+.legend .key-dot { width: 9px; height: 9px; border-radius: 50%; }
+.legend .key-sq { width: 10px; height: 10px; border-radius: 2px; }
+.legend .key-dash { width: 18px; height: 0; border-top: 2px dashed var(--text-2); vertical-align: 3px; }
+.legend .s1 { background: var(--s1); }
+.legend .sbase { background: var(--sbase); }
+.legend .g-rhythm { background: var(--g-rhythm); }
+.legend .g-errors { background: var(--g-errors); }
+.legend .g-correction { background: var(--g-correction); }
+details.tbl { margin-top: 14px; font-size: 14px; }
+details.tbl summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+table.num { font-size: 13.5px; margin-top: 8px; }
+table.num td { white-space: nowrap; }
+table.num td.chosen { background: var(--surface-2); font-weight: 600; }
+table.num .ci-t { color: var(--text-3); font-weight: 400; font-size: 12px; }
+.banner.warn { border-left-color: var(--delete); font-weight: 600; }
+.tooltip { white-space: pre; line-height: 1.45; }
+
 ul.clean { padding-left: 20px; margin: 0 0 14px; }
 ul.clean li { margin-bottom: 6px; }
 pre.bib { background: var(--surface-2); border-radius: 10px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
@@ -213,7 +268,7 @@ footer { margin: 80px 0 40px; padding-top: 20px; border-top: 1px solid var(--bor
     </div>
     <div id="replay-rows"></div>
     <div class="controls"><button id="replay-btn" type="button">▶ Replay</button><span class="clock" id="replay-clock">0.0 s</span></div>
-    <figcaption><b>The same person typing the same sentence on two different days, replayed in real time.</b> Each dot is one keystroke. The speed changes and the typos land in different places, yet it is the same person. Can a model still recognize them?</figcaption>
+    <figcaption><b>One sentence, replayed in real time: Typist A on two different days, and Typist B, a different person.</b> Each dot is one keystroke. On this sentence both typists have almost the same median pace, about 250 ms per key, so speed alone cannot tell them apart. A model has to rely on other cues, such as the rhythm within and between words and the way typos get fixed.</figcaption>
   </figure>
 </section>
 
@@ -221,11 +276,11 @@ footer { margin: 80px 0 40px; padding-top: 20px; border-top: 1px solid var(--bor
   <h2>TL;DR</h2>
   <p class="tldr">We built a web app that records every keystroke people make on their own phone, collected the same typing task from each participant on <b>three different days</b>, and trained classic machine-learning models to answer one question: <b>given five sentences someone has never typed before, which participant typed them?</b> Besides typing speed, we measure how people <b>make and fix mistakes</b>: how long it takes them to notice a typo, how far they keep typing before deleting, and how quickly they recover.</p>
   <div class="stats">
-    <div class="stat pending"><div class="num">—</div><div class="lab">participants who finished all three days</div></div>
-    <div class="stat pending"><div class="num">—</div><div class="lab">accuracy by random guessing (1 / participants)</div></div>
-    <div class="stat pending"><div class="num">—</div><div class="lab">top-1 accuracy on Day 3, unseen sentences</div></div>
+    <div class="stat pending"><div class="num" id="stat-n">—</div><div class="lab">participants in the test</div></div>
+    <div class="stat pending"><div class="num" id="stat-chance">—</div><div class="lab">accuracy of random guessing (1 / participants)</div></div>
+    <div class="stat pending"><div class="num" id="stat-top1">—</div><div class="lab" id="stat-top1-lab">top-1 accuracy on Day 3, sentences never typed before</div></div>
   </div>
-  <p class="small muted">Numbers are filled in after the final evaluation on Day 3 data.</p>
+  <p class="small muted" id="stat-note">Numbers are filled in after the final evaluation on Day 3 data.</p>
 
   <h2>The question</h2>
   <p>Passwords protect what you <em>know</em>. Keystroke biometrics asks whether <em>how</em> you type is personal enough to identify you. This is well studied on desktop keyboards. Phones are harder: iPhone browsers do not report how long a key is held down, so only the timing between keystrokes is available.</p>
@@ -301,8 +356,59 @@ footer { margin: 80px 0 40px; padding-top: 20px; border-top: 1px solid var(--bor
 
 <section class="wrap" id="results">
   <h2>Results</h2>
-  <div class="banner">Data collection is ongoing. The figures below are placeholders and will be replaced with the final Day 3 evaluation.</div>
-  <div class="results">
+  <div class="banner" id="results-banner">Data collection is ongoing. The figures below are placeholders and will be replaced with the final Day 3 evaluation.</div>
+  <div id="results-live" hidden>
+    <p class="muted small" id="results-intro"></p>
+    <figure class="card chart">
+      <h3 class="fig-title">How often does the model name the right person?</h3>
+      <p class="fig-sub">Top-1 accuracy for each feature set <span class="rq-tag">RQ1 · RQ2</span></p>
+      <div class="legend chart-legend" id="leg-acc"></div>
+      <div class="chart-body" id="fig-acc"></div>
+      <figcaption id="cap-acc"></figcaption>
+      <details class="tbl"><summary>All models, all feature sets</summary><div class="table-scroll" id="tbl-acc"></div><p class="small muted">Highlighted: the model family chosen on Day 2, which is the one reported above. Ranges are 95% intervals.</p></details>
+    </figure>
+    <figure class="card chart" id="fig-diff-wrap">
+      <h3 class="fig-title">Does correction behavior help?</h3>
+      <p class="fig-sub">Accuracy of set C (all 12) minus set A (rhythm only) <span class="rq-tag">RQ2 · main comparison</span></p>
+      <div class="chart-body" id="fig-diff"></div>
+      <figcaption id="cap-diff"></figcaption>
+    </figure>
+    <figure class="card chart">
+      <h3 class="fig-title">Does it still work on another day?</h3>
+      <p class="fig-sub">Top-1 accuracy as the gap between training and test grows <span class="rq-tag">RQ3</span></p>
+      <div class="legend chart-legend" id="leg-time"></div>
+      <div class="chart-body" id="fig-time"></div>
+      <figcaption><b>Same day:</b> trained and tested within Day 1 (optimistic). <b>Next day:</b> trained on Day 1, tested on Day 2. <b>Two days later:</b> trained on Days 1–2, tested on Day 3. Bars: 95% intervals.</figcaption>
+    </figure>
+    <figure class="card chart" id="fig-sent-wrap">
+      <h3 class="fig-title">How much typing is enough?</h3>
+      <p class="fig-sub">Top-1 accuracy by the number of sentences in one sample</p>
+      <div class="legend chart-legend" id="leg-sent"></div>
+      <div class="chart-body" id="fig-sent"></div>
+      <figcaption id="cap-sent"></figcaption>
+    </figure>
+    <figure class="card chart" id="fig-people-wrap">
+      <h3 class="fig-title">What if there were more people to choose from?</h3>
+      <p class="fig-sub">Top-1 accuracy when the model picks among k people</p>
+      <div class="legend chart-legend" id="leg-people"></div>
+      <div class="chart-body" id="fig-people"></div>
+      <figcaption id="cap-people"></figcaption>
+    </figure>
+    <figure class="card chart" id="fig-conf-wrap">
+      <h3 class="fig-title">Who gets mistaken for whom?</h3>
+      <p class="fig-sub">Confusion matrix of the final model</p>
+      <div class="chart-body center" id="fig-conf"></div>
+      <figcaption id="cap-conf"></figcaption>
+    </figure>
+    <figure class="card chart" id="fig-imp-wrap">
+      <h3 class="fig-title">Which features matter most?</h3>
+      <p class="fig-sub">Permutation importance of the 12 features</p>
+      <div class="legend chart-legend" id="leg-imp"></div>
+      <div class="chart-body" id="fig-imp"></div>
+      <figcaption id="cap-imp"></figcaption>
+    </figure>
+  </div>
+  <div class="results" id="results-pending">
     <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Identification accuracy by feature set</h4><p>Top-1 accuracy with 95% intervals for each feature set and model, against the random-guessing line.</p><div class="rq">RQ1 · RQ2</div></div>
     <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Does correction behavior help?</h4><p>Paired difference in accuracy: all features (C) minus rhythm only (A).</p><div class="rq">RQ2 · main comparison</div></div>
     <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Same day vs next day vs two days later</h4><p>How accuracy changes as the time between training and test grows.</p><div class="rq">RQ3</div></div>
@@ -338,6 +444,7 @@ footer { margin: 80px 0 40px; padding-top: 20px; border-top: 1px solid var(--bor
 
 <div class="tooltip" id="tip"></div>
 <script src="data/replay.js"></script>
+<script src="data/results.js"></script>
 <script>
 (function () {
   const data = window.REPLAY;
@@ -429,5 +536,6 @@ footer { margin: 80px 0 40px; padding-top: 20px; border-top: 1px solid var(--bor
   } else { draw(maxT); }
 })();
 </script>
+<script src="assets/charts.js"></script>
 </body>
 </html>

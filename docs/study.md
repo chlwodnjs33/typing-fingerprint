@@ -130,6 +130,23 @@ P003 실측 Day 1 24문장 기준:
 | `confusion.png` | 조합 C 모델의 혼동 행렬 | |
 | `importance.png` | x1–x12 permutation importance (그룹별 색) | 11주차 |
 
+## 프로젝트 페이지 결과 (`--page`)
+
+[analysis/page_results.py](../analysis/page_results.py)가 페이지([site/index.html](../site/index.html))의 Results 그림에 쓰는 숫자를 만듭니다. 모두 집계 값이고, 참가자는 익명 번호로만 나옵니다.
+
+- **실제 데이터:** `site/data/results.js`에 저장됩니다. 커밋하면 공개 페이지에 그대로 나갑니다.
+- **가상 데이터:** `site/data/results-synthetic.js`에 저장됩니다. git에서 제외되어 있고, 페이지를 로컬 파일로 열었을 때만 "SYNTHETIC DATA" 경고와 함께 보입니다. 공개 페이지에는 절대 나가지 않습니다.
+- 추가 곡선 두 개는 Day 2에서 고른 모델과 설정을 그대로 쓰고 데이터 양만 바꿉니다. 아무것도 새로 고르지 않으므로 Day 3에서 계산해도 규칙에 어긋나지 않습니다.
+  - **문장 수 곡선** (`sentence_curve`): 한 샘플이 1, 3, 5, 10문장일 때의 정확도
+  - **인원수 곡선** (`user_curve`): k명 중에서 고를 때의 정확도. k명을 무작위로 10번 뽑아 평균하고, 찍기 수준 1/k와 함께 보여 줍니다.
+
+```powershell
+# 로컬 미리보기 (가상 30명): 실행 뒤 site\index.html을 브라우저로 열기
+.\.venv\Scripts\python.exe analysis/study.py --synthetic 30 --final --page
+# 12/8 최종: 실제 데이터로 한 번
+.\.venv\Scripts\python.exe analysis/study.py --db data/typing.db --final --page --figures data/analysis/figures --out data/analysis/final.json
+```
+
 ## 마일스톤 대비 변경점 (최종 발표에서 설명할 것)
 
 | 항목 | 마일스톤 | 실제 | 이유 |

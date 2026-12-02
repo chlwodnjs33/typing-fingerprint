@@ -120,3 +120,17 @@ def test_screening_drops_non_phone_and_junk_sessions():
     assert len(kept[0]) == 24 and len(kept[1]) == 22
     assert any("B" in n and "5/24" in n for n in notes)
     assert any("C" in n and "휴대폰" in n for n in notes)
+
+
+def test_page_results_curves_and_synthetic_never_published(tmp_path):
+    from page_results import build, write
+
+    result = run(records(1.0, n=4), final=True, sets=("A", "C"), families=("logreg",), per_session=10, n_boot=50)
+    page = build(result, synthetic=True)
+    assert page["status"] == "synthetic" and page["split"] == "cross_day"
+    full = page["curves"]["people"][-1]  # choosing among everyone = the main result
+    assert full["people"] == 4 and full["top1"] == pytest.approx(page["sets"]["C"]["top1"], abs=1e-4)
+    assert [p["sentences"] for p in page["curves"]["sentences"]["C"]] == [1, 3, 5, 10]
+    assert len(page["confusion"]["matrix"]) == 4 and len(page["importance"]["features"]) == 12
+    assert write(page, tmp_path).name == "results-synthetic.js"
+    assert write({**page, "status": "final"}, tmp_path).name == "results.js"

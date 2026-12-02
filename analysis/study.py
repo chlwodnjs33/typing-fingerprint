@@ -34,7 +34,7 @@ import argparse
 import json
 import sys
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -332,6 +332,61 @@ def evaluate(prep: Prepared, sets, families, choices: dict | None, selected: dic
     return report
 
 
+# ---------------------------------------------------------------- descriptive curves
+# These re-use the model chosen on Day 2 and only vary the amount of data, so nothing is
+# selected here and they are safe to compute on the final split.
+
+def chosen(report: dict, set_name: str) -> tuple[str, dict]:
+    """(family, params) used for a feature set on a report: the Day 2 choice when it exists."""
+    family = (report.get("selected_family") or {}).get(set_name, "logreg")
+    return family, report["table"][set_name][family]["params"]
+
+
+def sentence_curve(split: StudySplit, report: dict, sets=("A", "C"), sizes=(1, 3, 5, 10),
+                   per_session=TRAIN_BUNDLES, test_blocks=("rotating",), seed=0) -> dict[str, list[dict]]:
+    """Top-1 accuracy when one sample holds 1, 3, 5 or 10 sentences."""
+    out = {s: [] for s in sets if s in report["table"]}
+    for size in sizes:
+        prep = prepare(split, size, per_session, test_blocks, seed)
+        if not len(prep.test):
+            continue
+        for s in out:
+            family, params = chosen(report, s)
+            scores, _, _ = fit_scores(prep, s, family, params, seed)
+            out[s].append({"sentences": size, "top1": metrics(scores, prep.y_test)["top1"],
+                           "n_test": int(len(prep.y_test))})
+    return out
+
+
+def subset(prep: Prepared, keep) -> Prepared:
+    """The same prepared split restricted to participants `keep` (indices into prep.users)."""
+    keep = sorted(int(k) for k in keep)
+    remap = {old: new for new, old in enumerate(keep)}
+    tr = np.isin(prep.y_train, keep)
+    te = np.isin(prep.y_test, keep)
+    return replace(prep, X_train=prep.X_train[tr], y_train=np.array([remap[y] for y in prep.y_train[tr]]),
+                   X_test=prep.X_test[te], y_test=np.array([remap[y] for y in prep.y_test[te]]),
+                   train=[b for b, k in zip(prep.train, tr) if k], test=[b for b, k in zip(prep.test, te) if k],
+                   users=[prep.users[i] for i in keep])
+
+
+def user_curve(prep: Prepared, report: dict, set_name="C", sizes=None, repeats=10, seed=0) -> list[dict]:
+    """Top-1 accuracy when the model must pick among k people (random groups of k, averaged)."""
+    n = len(prep.users)
+    sizes = sizes or sorted({k for k in (2, 3, 5, 10, 15, 20, 30, 50) if k < n} | {n})
+    family, params = chosen(report, set_name)
+    rng = np.random.default_rng(seed)
+    out = []
+    for k in sizes:
+        values = []
+        for _ in range(1 if k == n else repeats):
+            part = subset(prep, rng.choice(n, k, replace=False))
+            scores, _, _ = fit_scores(part, set_name, family, params, seed)
+            values.append(metrics(scores, part.y_test)["top1"])
+        out.append({"people": k, "top1": float(np.mean(values)), "chance": 1 / k, "groups": len(values)})
+    return out
+
+
 # ---------------------------------------------------------------- reporting
 
 def _pct(v, interval=None) -> str:
@@ -435,6 +490,8 @@ def main(argv=None):
     parser.add_argument("--bootstrap", type=int, default=BOOTSTRAP)
     parser.add_argument("--out", type=Path, help="결과 JSON 저장 경로")
     parser.add_argument("--figures", type=Path, help="발표용 그림 저장 폴더")
+    parser.add_argument("--page", action="store_true",
+                        help="프로젝트 페이지(site/) 결과 파일 생성. 가상 데이터는 공개되지 않는 별도 파일로 저장")
     args = parser.parse_args(argv)
     if not sys.stdout.isatty():
         sys.stdout.reconfigure(encoding="utf-8")
@@ -453,6 +510,9 @@ def main(argv=None):
         from figures import save_figures
         for path in save_figures(result, args.figures, synthetic=bool(args.synthetic)):
             print(f"그림 저장: {path}")
+    if args.page:
+        from page_results import build, write
+        print(f"페이지 결과 저장: {write(build(result, synthetic=bool(args.synthetic), seed=args.seed))}")
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         payload = {k: v for k, v in result.items() if k != "prepared"}

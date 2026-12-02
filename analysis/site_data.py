@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from keystroke import load_db  # noqa: E402
 
-PUBLIC_OK = {"P003": "Typist A"}       # participant -> public label; add only with explicit agreement
+PUBLIC_OK = {"P003": "Typist A", "P004": "Typist B"}  # team members only; add with explicit agreement
 SENTENCE = "Our friends are waiting across the street."
 OUT = Path(__file__).resolve().parents[1] / "site" / "data" / "replay.js"
 

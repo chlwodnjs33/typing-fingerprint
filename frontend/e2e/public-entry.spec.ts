@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+
+test('one public URL enrolls without codes, starts typing directly and remembers the person', async ({ page, context }, testInfo) => {
+  test.setTimeout(120000);
+  const admin = { Authorization: 'Bearer e2e-admin-key-not-for-production' };
+  const before = await (await page.request.get('/api/admin/overview', { headers: admin })).json();
+  let dropped = false;
+  let participant = '';
+  const registrationIds: string[] = [];
+  await page.route('**/api/register', async route => {
+    registrationIds.push(route.request().postDataJSON().registration_id);
+    if (!dropped) {
+      const result = await route.fetch(); expect(result.ok()).toBeTruthy();
+      participant = (await result.json()).plan.participant_id;
+      dropped = true; await route.abort('failed');
+    } else await route.continue();
+  });
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.getByLabel('참가자 코드', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('참여용 코드', { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('public-entry.png'), fullPage: true });
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: '동의하고 계속하기' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: '동의하고 계속하기' }).click();
+  expect(registrationIds).toHaveLength(2);
+  expect(new Set(registrationIds).size).toBe(1);
+  await page.getByLabel('기기 모델').fill('Public test phone');
+  await page.getByLabel('키보드 종류').selectOption('Gboard');
+  await page.getByRole('combobox', { name: '자동 수정', exact: true }).selectOption('off');
+  await page.getByRole('combobox', { name: '예측 텍스트', exact: true }).selectOption('off');
+  await page.getByLabel('주로 쓰는 손').selectOption('right');
+  await page.getByLabel('평소 입력 방식').selectOption('two_thumbs');
+  await page.getByLabel('평소 쓰는 휴대폰').selectOption('Android');
+  await page.getByLabel('영어 타이핑 빈도').selectOption('sometimes');
+  await page.getByLabel('지금 피곤한 정도').selectOption('2');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: '타이핑 시작하기' }).click();
+  const input = page.getByLabel('나의 입력');
+  await expect(input).toBeEditable();
+  await expect(page.getByRole('button', { name: '연습 시작하기' })).toHaveCount(0);
+  expect(new URL(page.url()).hash).toBe('');
+  await input.pressSequentially('hello');
+  await page.reload(); await page.getByRole('button', { name: '이어서 진행하기' }).click();
+  await expect(input).toHaveValue('hello'); await expect(input).toBeEditable();
+  await page.getByRole('button', { name: '완료', exact: true }).click();
+  for (let index = 1; index < 26; index++) {
+    if (index === 2 || index === 14) await page.getByRole('button', { name: '다음 블록 시작하기' }).click();
+    await expect(input).toHaveValue(''); await expect(input).toBeEditable();
+    await input.pressSequentially('sample'); await page.getByRole('button', { name: '완료', exact: true }).click();
+  }
+  await page.getByLabel('실제 입력 방식').selectOption('two_thumbs');
+  await page.getByRole('button', { name: '설문 저장하고 마치기' }).click();
+  await expect(page.getByText('SESSION COMPLETE')).toBeVisible();
+  await page.getByRole('button', { name: '다음 참여 안내 확인' }).click();
+  await expect(page.getByRole('heading', { name: '다음 참여를 기다리고 있어요.' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '다음 참여를 기다리고 있어요.' })).toBeVisible();
+  const after = await (await page.request.get('/api/admin/overview', { headers: admin })).json();
+  expect(after.participants.length).toBe(before.participants.length + 1);
+  const sessions = after.sessions.filter((s: { participant_id: string }) => s.participant_id === participant);
+  expect(sessions).toHaveLength(1); expect(sessions[0].completed).toBe(true);
+  const exported = await (await page.request.get(`/api/admin/sessions/${sessions[0].session_id}/export`, { headers: admin })).json();
+  expect(exported.session.entry_flow).toBe('public_registration');
+  expect(exported.trials).toHaveLength(26);
+  expect(exported.trials[0].submitted_text).toBe('hello');
+  expect(errors).toEqual([]);
+  expect(context.pages()).toHaveLength(1);
+});

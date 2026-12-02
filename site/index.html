@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typing Fingerprints</title>
+<meta name="description" content="Can a phone recognize you from how you type and fix your typos? A machine learning course project on smartphone keystroke biometrics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fcfcfb;
+  --surface: #ffffff;
+  --surface-2: #f3f3f1;
+  --border: #e3e3df;
+  --text: #191919;
+  --text-2: #5c5c5c;
+  --text-3: #8a8a8a;
+  --accent: #257de0;
+  --insert: #257de0;
+  --delete: #f47230;
+  --ok: #00b894;
+  --pending-bg: #fafaf7;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141414; --surface: #1b1b1b; --surface-2: #232323; --border: #333333;
+    --text: #efefef; --text-2: #b0b0b0; --text-3: #8a8a8a;
+    --accent: #338ced; --insert: #338ced; --delete: #e76624; --ok: #00a888;
+    --pending-bg: #191919; --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141414; --surface: #1b1b1b; --surface-2: #232323; --border: #333333;
+  --text: #efefef; --text-2: #b0b0b0; --text-3: #8a8a8a;
+  --accent: #338ced; --insert: #338ced; --delete: #e76624; --ok: #00a888;
+  --pending-bg: #191919; --shadow: none;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.65 Inter, system-ui, sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+.wide { max-width: 1040px; }
+h1, h2, h3 { font-family: "Source Serif 4", Georgia, serif; line-height: 1.2; letter-spacing: -0.01em; }
+h2 { font-size: 30px; margin: 72px 0 12px; }
+h3 { font-size: 21px; margin: 32px 0 8px; }
+p { margin: 0 0 14px; }
+.muted { color: var(--text-2); }
+.small { font-size: 14px; }
+code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92em; }
+
+/* hero */
+header.hero { text-align: center; padding: 64px 0 24px; }
+.venue { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); font-weight: 600; }
+.hero h1 { font-size: clamp(32px, 5.4vw, 52px); margin: 14px auto 12px; max-width: 820px; }
+.hero .sub { font-size: 19px; color: var(--text-2); max-width: 640px; margin: 0 auto 20px; }
+.authors { font-size: 17px; margin-bottom: 4px; }
+.affil { font-size: 15px; color: var(--text-2); }
+.buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 500; }
+.btn:hover { text-decoration: none; opacity: .88; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn svg { width: 16px; height: 16px; }
+.todo { background: #fff3c4; color: #6b4e00; border-radius: 4px; padding: 0 5px; font-size: .85em; font-weight: 500; }
+:root[data-theme="dark"] .todo { background: #4a3b00; color: #ffe08a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .todo { background: #4a3b00; color: #ffe08a; } }
+
+/* cards */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); }
+figure { margin: 24px 0; }
+figcaption { font-size: 14.5px; color: var(--text-2); margin-top: 10px; }
+figcaption b { color: var(--text); }
+
+/* replay */
+.replay-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.prompt { font-family: "JetBrains Mono", monospace; font-size: 15px; color: var(--text-2); }
+.legend { display: flex; gap: 16px; font-size: 13.5px; color: var(--text-2); align-items: center; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.row { padding: 14px 0 6px; border-top: 1px solid var(--border); }
+.row:first-of-type { border-top: 0; }
+.row-label { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-2); margin-bottom: 4px; flex-wrap: wrap; gap: 4px 12px; }
+.row-label b { color: var(--text); font-weight: 600; }
+.typed { font-family: "JetBrains Mono", monospace; font-size: clamp(14px, 2.6vw, 18px); min-height: 1.7em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.typed .bad { color: var(--delete); text-decoration: underline; text-underline-offset: 3px; }
+.typed .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--text); vertical-align: -0.18em; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+svg.timeline { width: 100%; height: 46px; display: block; overflow: visible; }
+svg.timeline .axis { stroke: var(--border); stroke-width: 1; }
+svg.timeline .tick { fill: var(--text-3); font: 11px Inter, sans-serif; }
+svg.timeline .dot-insert { fill: var(--insert); }
+svg.timeline .dot-delete { fill: var(--delete); }
+svg.timeline circle { stroke: var(--surface); stroke-width: 2; transition: opacity .15s; }
+svg.timeline circle.future { opacity: .18; }
+svg.timeline .hit { fill: transparent; stroke: none; cursor: default; }
+svg.timeline .playhead { stroke: var(--text); stroke-width: 1.5; }
+.controls { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+.controls button { font: 500 14px Inter, sans-serif; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.controls button:hover { border-color: var(--text-3); }
+.controls .clock { font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--text-2); }
+.tooltip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12.5px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; }
+
+/* tldr + stats */
+.tldr { font-size: 19px; line-height: 1.6; }
+.tldr b { font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 26px 0 8px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+.stat .num { font: 700 36px/1.1 "Source Serif 4", serif; }
+.stat .lab { font-size: 14px; color: var(--text-2); margin-top: 6px; }
+.stat.pending .num { color: var(--text-3); }
+
+/* protocol */
+.days { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; }
+.day { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.day h4 { margin: 0 0 2px; font: 600 17px Inter, sans-serif; }
+.day .role { font-size: 13px; color: var(--text-2); margin-bottom: 12px; }
+.blocks { display: flex; gap: 3px; height: 26px; }
+.blocks span { border-radius: 4px; }
+.b-pr { background: var(--surface-2); flex: 2; }
+.b-co { background: var(--insert); flex: 12; }
+.b-ro { background: var(--ok); flex: 12; }
+.gap { align-self: center; font-size: 12.5px; color: var(--text-2); text-align: center; }
+.gap::before { content: "→"; display: block; font-size: 20px; color: var(--text-3); }
+.key { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--text-2); margin-top: 12px; }
+.key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* feature table */
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-weight: 600; font-size: 13px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+td.grp { font-weight: 600; white-space: nowrap; }
+.table-scroll { overflow-x: auto; }
+
+/* episode figure */
+.episode-scroll { overflow-x: auto; }
+svg.episode { width: 100%; min-width: 620px; height: auto; display: block; }
+svg.episode text { font: 12.5px Inter, sans-serif; fill: var(--text-2); }
+svg.episode .state { font: 500 13px "JetBrains Mono", monospace; fill: var(--text); }
+svg.episode .bad { fill: var(--delete); }
+svg.episode .line { stroke: var(--border); stroke-width: 1.5; }
+svg.episode .ev-insert { fill: var(--insert); }
+svg.episode .ev-delete { fill: var(--delete); }
+svg.episode .brace { stroke: var(--text-2); stroke-width: 1.2; fill: none; }
+svg.episode .blabel { font-weight: 600; fill: var(--text); }
+
+/* pipeline */
+.pipe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.step { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; position: relative; }
+.step .n { font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+.step h4 { margin: 4px 0 6px; font: 600 16px Inter, sans-serif; }
+.step p { font-size: 14px; color: var(--text-2); margin: 0; }
+
+/* results placeholders */
+.results { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pending-fig { border: 1.5px dashed var(--border); border-radius: 14px; padding: 18px; background: var(--pending-bg); min-height: 170px; display: flex; flex-direction: column; }
+.pending-fig .tag { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.pending-fig h4 { margin: 6px 0 6px; font: 600 16px Inter, sans-serif; }
+.pending-fig p { font-size: 14px; color: var(--text-2); margin: 0; }
+.pending-fig .rq { margin-top: auto; padding-top: 10px; font-size: 13px; color: var(--accent); font-weight: 500; }
+.banner { border-left: 3px solid var(--delete); padding: 10px 14px; background: var(--surface); border-radius: 0 10px 10px 0; font-size: 15px; margin: 14px 0 20px; }
+
+ul.clean { padding-left: 20px; margin: 0 0 14px; }
+ul.clean li { margin-bottom: 6px; }
+pre.bib { background: var(--surface-2); border-radius: 10px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+footer { margin: 80px 0 40px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13.5px; color: var(--text-3); text-align: center; }
+
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  h2 { font-size: 25px; margin-top: 56px; }
+  .stats { grid-template-columns: 1fr; }
+  .days { grid-template-columns: 1fr; }
+  .gap::before { content: "↓"; }
+  .pipe, .results { grid-template-columns: 1fr; }
+  .card { padding: 16px; }
+  table.features thead { display: none; }
+  table.features, table.features tbody, table.features tr, table.features td { display: block; width: 100%; }
+  table.features tr { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  table.features td { border: 0; padding: 2px 0; }
+  table.features td.grp { font-size: 16px; }
+  table.features td:last-child { color: var(--text-2); font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .typed .caret { animation: none; } }
+</style>
+</head>
+<body>
+
+<header class="hero wrap">
+  <div class="venue">SME3006 Machine Learning · Final Project · Fall 2026</div>
+  <h1>Typing Fingerprints: Can Your Phone Tell It's You From How You Type?</h1>
+  <p class="sub">We identify smartphone users from just five typed sentences, using their typing rhythm and the way they catch and fix their own typos.</p>
+  <div class="authors">Seojun Yang &nbsp;·&nbsp; Sihyun Seol &nbsp;·&nbsp; Jaewon Choi</div>
+  <div class="affil">Department of Smart Mobility Engineering, Inha University</div>
+  <div class="buttons">
+    <a class="btn" href="https://github.com/chlwodnjs33/typing-fingerprint"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>Code</a>
+    <a class="btn ghost" href="#">Slides</a>
+    <a class="btn ghost" href="#method">Method</a>
+    <a class="btn ghost" href="#results">Results</a>
+  </div>
+</header>
+
+<main>
+<section class="wrap wide">
+  <figure class="card" id="replay">
+    <div class="replay-head">
+      <div class="prompt" id="replay-prompt"></div>
+      <div class="legend"><span><i style="background:var(--insert)"></i>Letter typed</span><span><i style="background:var(--delete)"></i>Backspace</span></div>
+    </div>
+    <div id="replay-rows"></div>
+    <div class="controls"><button id="replay-btn" type="button">▶ Replay</button><span class="clock" id="replay-clock">0.0 s</span></div>
+    <figcaption><b>The same person typing the same sentence on two different days, replayed in real time.</b> Each dot is one keystroke. The speed changes and the typos land in different places, yet it is the same person. Can a model still recognize them?</figcaption>
+  </figure>
+</section>
+
+<section class="wrap">
+  <h2>TL;DR</h2>
+  <p class="tldr">We built a web app that records every keystroke people make on their own phone, collected the same typing task from each participant on <b>three different days</b>, and trained classic machine-learning models to answer one question: <b>given five sentences someone has never typed before, which participant typed them?</b> Besides typing speed, we measure how people <b>make and fix mistakes</b>: how long it takes them to notice a typo, how far they keep typing before deleting, and how quickly they recover.</p>
+  <div class="stats">
+    <div class="stat pending"><div class="num">—</div><div class="lab">participants who finished all three days</div></div>
+    <div class="stat pending"><div class="num">—</div><div class="lab">accuracy by random guessing (1 / participants)</div></div>
+    <div class="stat pending"><div class="num">—</div><div class="lab">top-1 accuracy on Day 3, unseen sentences</div></div>
+  </div>
+  <p class="small muted">Numbers are filled in after the final evaluation on Day 3 data.</p>
+
+  <h2>The question</h2>
+  <p>Passwords protect what you <em>know</em>. Keystroke biometrics asks whether <em>how</em> you type is personal enough to identify you. This is well studied on desktop keyboards. Phones are harder: iPhone browsers do not report how long a key is held down, so only the timing between keystrokes is available.</p>
+  <p>We add a second signal that has received less attention: <b>error-correction behavior</b>. Everyone makes typos, but people differ in how quickly they notice them, whether they keep typing first, and how they delete. We ask three questions:</p>
+  <ul class="clean">
+    <li><b>RQ1.</b> Can correction behavior <em>alone</em> identify a person better than chance?</li>
+    <li><b>RQ2.</b> Does adding correction features to rhythm features improve identification? <span class="muted">(main comparison)</span></li>
+    <li><b>RQ3.</b> Does it still work on a different day, on sentences the person has never typed?</li>
+  </ul>
+</section>
+
+<section class="wrap" id="method">
+  <h2>Collecting the data</h2>
+  <p>Participants open a link on their own phone and copy short English sentences shown on screen. Our web app logs every change to the text box with a millisecond timestamp, including every backspace. Autocorrect and predictive text are disabled, so the record reflects the person rather than the keyboard's suggestions.</p>
+  <figure>
+    <div class="days">
+      <div class="day"><h4>Day 1</h4><div class="role">Training data</div><div class="blocks"><span class="b-pr"></span><span class="b-co"></span><span class="b-ro"></span></div></div>
+      <div class="gap">≥ 24 h</div>
+      <div class="day"><h4>Day 2</h4><div class="role">Model selection</div><div class="blocks"><span class="b-pr"></span><span class="b-co"></span><span class="b-ro"></span></div></div>
+      <div class="gap">≥ 24 h</div>
+      <div class="day"><h4>Day 3</h4><div class="role">Final test, used once</div><div class="blocks"><span class="b-pr"></span><span class="b-co"></span><span class="b-ro"></span></div></div>
+    </div>
+    <div class="key"><span><i style="background:var(--surface-2);border:1px solid var(--border)"></i>2 practice sentences (not analyzed)</span><span><i style="background:var(--insert)"></i>12 common sentences, same every day</span><span><i style="background:var(--ok)"></i>12 day-specific sentences, new each day</span></div>
+    <figcaption><b>Each participant types 26 sentences per day on three separate days, at least 24 hours apart</b> (enforced by the server). We test only on day-specific sentences, so the model is always judged on text that person has never typed before.</figcaption>
+  </figure>
+  <p class="small muted">Sessions are screened before any model is trained, by rules fixed in advance: sessions typed on a non-phone device, or with fewer than 20 of 24 valid sentences, are excluded.</p>
+
+  <h2>What we measure</h2>
+  <p>One sentence is too short to say much, so we pool <b>five sentences</b> into one sample and compute 12 features in three groups.</p>
+  <div class="table-scroll">
+  <table class="features">
+    <thead><tr><th>Group</th><th>Features</th><th>Intuition</th></tr></thead>
+    <tbody>
+      <tr><td class="grp">Rhythm</td><td>x1 median gap between keystrokes · x2 spread of gaps · x3 gap inside words · x4 gap from space to the next word</td><td>How fast and how steadily you type</td></tr>
+      <tr><td class="grp">Errors &amp; deleting</td><td>x5 typos per 100 letters · x6 share of keystrokes that are deletes · x7 pause before a delete run · x8 gap between consecutive deletes</td><td>How often you slip, and how you hit backspace</td></tr>
+      <tr><td class="grp">Correction</td><td>x9 time from typo to first delete · x10 letters typed after the typo before deleting · x11 time from typo until the text is correct again · x12 share of typos deleted immediately</td><td>How you notice and repair a mistake</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <figure class="card">
+    <div class="episode-scroll"><svg class="episode" viewBox="0 0 760 210" role="img" aria-label="An error episode: a wrong letter at 0 ms, two more letters, first backspace at 1319 ms, text correct again at 1853 ms.">
+      <line class="line" x1="40" y1="120" x2="720" y2="120"/>
+      <!-- events: t -> x = 40 + t * 0.33 -->
+      <g>
+        <circle class="ev-insert" cx="40" cy="120" r="7"/><text class="state" x="40" y="96" text-anchor="middle">I us<tspan class="bad">a</tspan></text><text x="40" y="146" text-anchor="middle">0 ms</text>
+        <circle class="ev-insert" cx="205" cy="120" r="6"/><text class="state" x="205" y="96" text-anchor="middle">I us<tspan class="bad">al</tspan></text><text x="205" y="146" text-anchor="middle">500</text>
+        <circle class="ev-insert" cx="339" cy="120" r="6"/><text class="state" x="339" y="96" text-anchor="middle">I us<tspan class="bad">all</tspan></text><text x="339" y="146" text-anchor="middle">906</text>
+        <circle class="ev-delete" cx="475" cy="120" r="7"/><text class="state" x="475" y="96" text-anchor="middle">I us<tspan class="bad">al</tspan></text><text x="475" y="146" text-anchor="middle">1319</text>
+        <circle class="ev-delete" cx="568" cy="120" r="6"/><text class="state" x="568" y="96" text-anchor="middle">I us<tspan class="bad">a</tspan></text><text x="568" y="146" text-anchor="middle">1600</text>
+        <circle class="ev-delete" cx="651" cy="120" r="7"/><text class="state" x="651" y="96" text-anchor="middle">I us</text><text x="651" y="146" text-anchor="middle">1853</text>
+      </g>
+      <text x="40" y="22">Target: <tspan class="state">I usually drink coffee before class.</tspan></text>
+      <path class="brace" d="M40 166 v8 h435 v-8"/><text class="blabel" x="257" y="192" text-anchor="middle">x9 = 1319 ms to first delete</text>
+      <path class="brace" d="M40 72 v-8 h611 v8"/><text class="blabel" x="345" y="56" text-anchor="middle">x11 = 1853 ms until correct again</text>
+    </svg></div>
+    <figcaption><b>One error episode.</b> The person types a wrong letter (<span class="mono">a</span> instead of <span class="mono">u</span>), keeps going for two more letters (x10 = 2), presses backspace 1.3 s after the mistake (x9), and is back on track after 1.9 s (x11). Blue: letter typed. Orange: backspace.</figcaption>
+  </figure>
+
+  <h2>Models and evaluation</h2>
+  <div class="pipe">
+    <div class="step"><div class="n">Step 1</div><h4>5 sentences</h4><p>One sample = five sentences typed by the same person in one session.</p></div>
+    <div class="step"><div class="n">Step 2</div><h4>12 features</h4><p>Rhythm, errors and correction, standardized using training data only.</p></div>
+    <div class="step"><div class="n">Step 3</div><h4>Classifier</h4><p>Logistic regression, RBF-SVM, random forest, gradient boosting.</p></div>
+    <div class="step"><div class="n">Step 4</div><h4>Who typed it?</h4><p>A ranking of all participants. Correct if the true person is ranked first.</p></div>
+  </div>
+  <p style="margin-top:18px">We compare feature sets to isolate each signal: <b>A</b> rhythm only, <b>B</b> correction behavior only, <b>C</b> all 12, plus a speed-only baseline. The protocol keeps the test honest:</p>
+  <ul class="clean">
+    <li>Models are trained on Day 1 and tuned on Day 2. Every hyperparameter and model choice is made on Day 2.</li>
+    <li>Day 3 is used once, at the end, with those choices frozen. Nothing is selected on Day 3.</li>
+    <li>We report 95% confidence intervals from a bootstrap over participants, because the number of people is small.</li>
+  </ul>
+</section>
+
+<section class="wrap" id="results">
+  <h2>Results</h2>
+  <div class="banner">Data collection is ongoing. The figures below are placeholders and will be replaced with the final Day 3 evaluation.</div>
+  <div class="results">
+    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Identification accuracy by feature set</h4><p>Top-1 accuracy with 95% intervals for each feature set and model, against the random-guessing line.</p><div class="rq">RQ1 · RQ2</div></div>
+    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Does correction behavior help?</h4><p>Paired difference in accuracy: all features (C) minus rhythm only (A).</p><div class="rq">RQ2 · main comparison</div></div>
+    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Same day vs next day vs two days later</h4><p>How accuracy changes as the time between training and test grows.</p><div class="rq">RQ3</div></div>
+    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>How many sentences are enough?</h4><p>Accuracy when a sample contains 1, 3, 5 or 10 sentences.</p><div class="rq">Practical use</div></div>
+    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Who gets confused with whom</h4><p>Confusion matrix of the final model over all participants.</p><div class="rq">Per-person view</div></div>
+    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Which features matter most</h4><p>Permutation importance: how much accuracy drops when one feature is shuffled.</p><div class="rq">Why it works</div></div>
+  </div>
+
+  <h2>Limitations</h2>
+  <ul class="clean">
+    <li><b>Few participants.</b> Identifying one person among a few dozen is easier than among thousands, so the absolute accuracy should not be compared directly with large-scale studies.</li>
+    <li><b>Mostly iPhones.</b> Nearly all participants used iPhones, and iPhone browsers do not expose key hold times.</li>
+    <li><b>Copy typing.</b> Participants copied given sentences while seated. Free typing, walking or one-handed typing may look different.</li>
+  </ul>
+
+  <h2>Privacy and ethics</h2>
+  <p>Participation was anonymous: each person was given a random code, and no names or contact details were stored. Participants consented to their typing being stored for this research. We do not release raw keystroke data, and this page reports only aggregate results; the replays at the top show team members who agreed to be shown. All data will be deleted after the course.</p>
+
+  <h2>Team</h2>
+  <p><b>Seojun Yang</b>, <b>Sihyun Seol</b> and <b>Jaewon Choi</b>, Department of Smart Mobility Engineering, Inha University. <span class="todo">Who did what (data collection app, feature design, modeling, analysis, slides)</span></p>
+
+  <h2>References</h2>
+  <ol class="small">
+    <li>K. S. Killourhy and R. A. Maxion. Comparing anomaly-detection algorithms for keystroke dynamics. <i>DSN</i>, 2009.</li>
+    <li>A. Acien, A. Morales, J. V. Monaco, R. Vera-Rodriguez, J. Fierrez. TypeNet: Deep learning keystroke biometrics. <i>IEEE Transactions on Biometrics, Behavior, and Identity Science</i>, 2022.</li>
+    <li>G. Stragapede et al. TypeFormer: Transformers for mobile keystroke biometrics. <span class="todo">check venue and year</span></li>
+    <li>Choi et al. 2021. <span class="todo">full citation</span></li>
+  </ol>
+</section>
+</main>
+
+<footer class="wrap">SME3006 Machine Learning · Fall 2026 · Inha University</footer>
+
+<div class="tooltip" id="tip"></div>
+<script src="data/replay.js"></script>
+<script>
+(function () {
+  const data = window.REPLAY;
+  const rowsEl = document.getElementById('replay-rows');
+  const tip = document.getElementById('tip');
+  if (!data || !data.rows.length) { document.getElementById('replay').hidden = true; return; }
+  const target = data.sentence;
+  document.getElementById('replay-prompt').textContent = '“' + target + '”';
+  const maxT = Math.max(...data.rows.map(r => r.frames[r.frames.length - 1].t));
+  const H = 46, PAD = 8;
+  let W = 1000;
+  const X = t => PAD + (W - 2 * PAD) * t / maxT;
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+
+  function correctPrefix(text) { let i = 0; while (i < text.length && i < target.length && text[i] === target[i]) i++; return i; }
+  function renderText(node, text, done) {
+    const k = correctPrefix(text);
+    node.innerHTML = '';
+    node.append(document.createTextNode(text.slice(0, k)));
+    if (k < text.length) { const s = document.createElement('span'); s.className = 'bad'; s.textContent = text.slice(k); node.append(s); }
+    if (!done) { const c = document.createElement('span'); c.className = 'caret'; node.append(c); }
+  }
+
+  function buildTimeline(v) {
+    const { row, svg } = v;
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.append(el('line', { class: 'axis', x1: PAD, x2: W - PAD, y1: 16, y2: 16 }));
+    const step = W < 500 ? 10 : 5;
+    for (let s = 0; s * 1000 <= maxT; s += step) {
+      const t = el('text', { class: 'tick', x: X(s * 1000), y: 42, 'text-anchor': s ? 'middle' : 'start' }); t.textContent = s + ' s'; svg.append(t);
+    }
+    v.dots = row.frames.map((f, i) => {
+      const c = el('circle', { cx: X(f.t), cy: 16, r: f.kind === 'delete' ? 5 : 3.5, class: 'dot-' + f.kind });
+      svg.append(c);
+      const hit = el('rect', { class: 'hit', x: X(f.t) - 5, y: 2, width: 10, height: 28 });
+      hit.addEventListener('mousemove', e => {
+        const gap = i ? f.t - row.frames[i - 1].t : null;
+        const ch = f.text.slice(-1);
+        const what = f.kind === 'delete' ? 'Backspace' : `Typed “${ch === ' ' ? 'space' : ch}”`;
+        tip.textContent = `${what} · ${(f.t / 1000).toFixed(2)} s` + (gap !== null ? ` · ${gap} ms after previous` : '');
+        tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY - 34) + 'px'; tip.style.opacity = 1;
+      });
+      hit.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+      svg.append(hit);
+      return c;
+    });
+    v.head = el('line', { class: 'playhead', x1: PAD, x2: PAD, y1: 4, y2: 28 }); svg.append(v.head);
+  }
+
+  const views = data.rows.map(row => {
+    const wrap = document.createElement('div'); wrap.className = 'row';
+    const deletes = row.frames.filter(f => f.kind === 'delete').length;
+    const total = row.frames[row.frames.length - 1].t / 1000;
+    wrap.innerHTML = `<div class="row-label"><span><b>${row.typist}</b> · Day ${row.day}</span><span>${total.toFixed(1)} s · ${deletes} backspace${deletes === 1 ? '' : 's'}</span></div>`;
+    const typed = document.createElement('div'); typed.className = 'typed'; wrap.append(typed);
+    const svg = el('svg', { class: 'timeline', role: 'img', 'aria-label': `Keystroke timeline: ${row.frames.length} keystrokes over ${total.toFixed(1)} seconds, ${deletes} backspaces` });
+    wrap.append(svg); rowsEl.append(wrap);
+    return { row, typed, svg, dots: [], head: null };
+  });
+  let current = 0;
+  function layout() { W = Math.max(280, Math.round(rowsEl.clientWidth)); views.forEach(buildTimeline); draw(current); }
+
+  const clock = document.getElementById('replay-clock');
+  let start = null, raf = null;
+  function draw(t) {
+    current = t;
+    for (const v of views) {
+      let idx = -1;
+      v.row.frames.forEach((f, i) => { if (f.t <= t) idx = i; v.dots[i].classList.toggle('future', f.t > t); });
+      const last = v.row.frames[v.row.frames.length - 1].t;
+      renderText(v.typed, idx >= 0 ? v.row.frames[idx].text : '', t >= last);
+      const x = X(Math.min(t, last)); v.head.setAttribute('x1', x); v.head.setAttribute('x2', x);
+      v.head.style.opacity = t >= last ? 0 : 1;
+    }
+    clock.textContent = (Math.min(t, maxT) / 1000).toFixed(1) + ' s';
+  }
+  function frame(now) { const t = now - start; draw(t); if (t < maxT) raf = requestAnimationFrame(frame); }
+  function play() { cancelAnimationFrame(raf); start = performance.now(); raf = requestAnimationFrame(frame); }
+  document.getElementById('replay-btn').addEventListener('click', play);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  current = reduce ? maxT : 0;
+  layout();
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 100); });
+  if (!reduce && 'IntersectionObserver' in window) {
+    let played = false;
+    new IntersectionObserver(es => { if (!played && es[0].isIntersecting) { played = true; play(); } }, { threshold: 0.5 }).observe(rowsEl);
+  } else { draw(maxT); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+.venv/
+.tools/
+node_modules/
+frontend/dist/
+frontend/dist-next/
+__pycache__/
+.pytest_cache/
+pytest-cache-files-*/
+*.pyc
+*.db
+*.db-*
+*.sqlite*
+data/exports/*
+!data/exports/.gitkeep
+data/analysis/
+test-results/
+playwright-report/
+.env
+*.log
+
+
+# course material (not ours to redistribute)
+docs/lec 1.pdf

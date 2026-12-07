@@ -5,6 +5,7 @@ import { TypingLogger } from './logger';
 import { clearRun, clearCompletedRun, getRun, recoverTail, saveRun, trialEvents } from './storage';
 import { FingerprintEntry, Researcher, MethodOptions, blockNames } from './Fingerprint';
 import { InviteEntry, personalInvite } from './InviteEntry';
+import { PersonalLink } from './PersonalLink';
 import type { DeviceMetadata, Prompt, Run, SessionRequest } from './types';
 
 const Arrow = () => <span aria-hidden="true">↗</span>;
@@ -288,7 +289,7 @@ function StudyApp() {
         : run.phase === 'complete' ? <section className="card complete">
           <div className="complete-mark" aria-hidden="true">✓</div><span className="eyebrow">SESSION COMPLETE</span><h1>참여해주셔서<br />감사합니다.</h1>
           <p>입력한 {run.prompts.length}개 문장의 기록이<br />모두 저장되었습니다.</p>
-          {run.personal_link && run.request.metadata.fingerprint?.device_role === 'own' && <div className="notice">{run.request.metadata.fingerprint.day_index < 3 ? '다음 날짜에도 같은 주소를 같은 휴대폰의 브라우저에서 열어주세요. 다음 참여 가능 시각은 아래에서 확인할 수 있어요.' : '세 번의 참여를 모두 마쳤어요. 참여해주셔서 감사합니다!'}</div>}
+          {run.personal_link && run.request.metadata.fingerprint?.device_role === 'own' && (run.request.metadata.fingerprint.day_index < 3 ? <><div className="notice">다음 참여는 24시간 뒤에 열려요. 아래 내 전용 링크를 지금 저장해 두세요.</div><PersonalLink /></> : <div className="notice">세 번의 참여를 모두 마쳤어요. 참여해주셔서 감사합니다!</div>)}
           <div className="receipt"><div><span>참가자 코드</span><strong>{run.request.participant_id}</strong></div><div><span>참여 회차</span><strong>{run.request.label}</strong></div><div><span>문장 세트</span><strong>{run.request.metadata.fingerprint ? '연습 2 · 공통 12 · 날짜별 12' : `Set ${run.request.prompt_set_id}`}</strong></div></div>
           {error && <ErrorNotice>{error}</ErrorNotice>}<button className="secondary" onClick={() => void exportData()} disabled={busy}>내 참여 기록 다운로드 <span aria-hidden="true">↓</span></button>
           <button className="text-button" disabled={busy} onClick={() => void leaveCompleted()}>{run.personal_link && run.request.metadata.fingerprint?.device_role === 'own' ? '다음 참여 안내 확인' : '기기에서 참여 정보 지우고 나가기'}</button>

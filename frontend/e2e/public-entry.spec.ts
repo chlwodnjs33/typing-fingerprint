@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('one public URL enrolls without codes, starts typing directly and remembers the person', async ({ page, context }, testInfo) => {
+test('one public URL enrolls without codes, starts typing directly and remembers the person', async ({ page, context, browser }, testInfo) => {
   test.setTimeout(120000);
   const admin = { Authorization: 'Bearer e2e-admin-key-not-for-production' };
   const before = await (await page.request.get('/api/admin/overview', { headers: admin })).json();
@@ -53,6 +53,9 @@ test('one public URL enrolls without codes, starts typing directly and remembers
   await page.getByLabel('실제 입력 방식').selectOption('two_thumbs');
   await page.getByRole('button', { name: '설문 저장하고 마치기' }).click();
   await expect(page.getByText('SESSION COMPLETE')).toBeVisible();
+  const personalLink = await page.getByLabel('내 전용 참여 링크').inputValue();
+  expect(new URL(personalLink).hash).toMatch(/^#join=/);
+  await page.screenshot({ path: testInfo.outputPath('personal-link.png'), fullPage: true });
   await page.getByRole('button', { name: '다음 참여 안내 확인' }).click();
   await expect(page.getByRole('heading', { name: '다음 참여를 기다리고 있어요.' })).toBeVisible();
   await page.reload();
@@ -67,4 +70,12 @@ test('one public URL enrolls without codes, starts typing directly and remembers
   expect(exported.trials[0].submitted_text).toBe('hello');
   expect(errors).toEqual([]);
   expect(context.pages()).toHaveLength(1);
+  // Another browser on the same phone (no stored registration) continues as the same person through the personal link.
+  const elsewhere = await browser.newContext(); const other = await elsewhere.newPage();
+  await other.goto(personalLink);
+  await expect(other.getByRole('heading', { name: '다음 참여를 기다리고 있어요.' })).toBeVisible();
+  await expect(other.getByText(participant)).toBeVisible();
+  await expect(other.getByRole('button', { name: '동의하고 계속하기' })).toHaveCount(0);
+  await expect(other.getByLabel('내 전용 참여 링크')).toHaveValue(personalLink);
+  await elsewhere.close();
 });

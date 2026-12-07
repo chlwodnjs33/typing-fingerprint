@@ -1,0 +1,1 @@
+window.SECONDARY = {"day1_only": {"split": "cross_day_d1", "label": "Day 1 only, tested on Day 3", "n_users": 7, "chance": 0.1429, "n_test": 14, "sets": {"A": {"family": "logreg", "top1": 0.5714, "ci": [0.3571, 0.7857]}, "C": {"family": "rf", "top1": 0.6429, "ci": [0.3571, 0.8571]}}}};

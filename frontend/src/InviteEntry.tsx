@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, uuid } from './api';
 import { MethodOptions } from './Fingerprint';
+import { PersonalLink } from './PersonalLink';
 import { browserParticipant, prepareRegistration, saveBrowserParticipant } from './registration';
 import type { DeviceMetadata, FingerprintSetup, SessionRequest, StudyConfig } from './types';
 
@@ -92,6 +93,7 @@ export function InviteEntry({ token: suppliedToken, onStart }: { token: string; 
   if (plan.status !== 'ready' || !plan.settings.ready) return <section className="card instruction-card">
     {identity}<h1>{plan.status === 'complete' ? <>참여해주셔서<br />감사합니다.</> : plan.status === 'in_progress' ? <>진행 중인 참여가<br />있어요.</> : <>다음 참여를<br />기다리고 있어요.</>}</h1>
     <p className="lead">{!plan.settings.ready ? '연구자의 연구 안내 설정이 필요합니다. 연구자에게 알려주세요.' : plan.status === 'complete' ? (plan.device_role === 'own' ? '세 번의 참여를 모두 마쳤어요. 참여해주셔서 감사합니다!' : '다른 휴대폰에서의 검증을 마쳤어요.') : plan.status === 'in_progress' ? '시작했던 휴대폰의 같은 브라우저에서 이 링크를 열어 이어서 진행해주세요.' : plan.available_at ? `참여 가능 시각: ${new Date(plan.available_at).toLocaleString('ko-KR')}. 그때 같은 링크를 다시 열어주세요.` : '이전 날짜의 본인 휴대폰 참여를 먼저 완료해주세요.'}</p>
+    {plan.status === 'waiting' && plan.device_role === 'own' && <PersonalLink token={token} />}
     {errors}<button className="secondary" onClick={() => void load()}>참여 일정 다시 확인</button>
   </section>;
   return <>

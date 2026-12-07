@@ -52,6 +52,7 @@ from milestone import FEATURE_SETS, SET_LABELS, bundle_features, set_columns  # 
 
 BUNDLE = 5
 TRAIN_BUNDLES = 40
+DRAWS = 10        # independent random draws of training bundles; class scores are averaged over them
 BOOTSTRAP = 1000
 FAMILIES = ("logreg", "svm", "rf", "gbdt")
 FAMILY_LABELS = {"logreg": "Logistic Regression", "svm": "SVM (RBF)", "rf": "Random Forest", "gbdt": "Gradient Boosting"}
@@ -63,8 +64,8 @@ GRIDS = {  # milestone slide 14; additions: gamma="scale" (1 / n_features, neede
 }
 DEFAULTS = {"logreg": {"C": 1}, "svm": {"C": 1, "gamma": "scale"}, "rf": {"max_depth": 6},
             "gbdt": {"learning_rate": 0.1, "max_depth": 3}}
-COMPARISONS = [("C", "A", "RQ2: 수정 특징 추가 효과 (주 비교)"), ("A", "S", "속도 외 리듬 정보"),
-               ("E", "C", "확장 특징 추가 효과")]
+COMPARISONS = [("C", "A", "RQ2: 수정 특징 추가 효과 (주 비교)"), ("C", "D", "RQ2 보조: 수정 과정(x9–x12)만의 추가 효과"),
+               ("A", "S", "속도 외 리듬 정보"), ("E", "C", "확장 특징 추가 효과")]
 
 
 def make_model(family: str, params: dict, seed: int = 0):
@@ -215,36 +216,50 @@ class Prepared:
     y_train: np.ndarray
     y_test: np.ndarray
     users: list[str]
+    extra: list = field(default_factory=list)  # [(X, y)] for draws 2..K; X_train/y_train is draw 1
 
 
-def prepare(split: StudySplit, size=BUNDLE, per_session=TRAIN_BUNDLES, test_blocks=("rotating",), seed=0) -> Prepared:
+def prepare(split: StudySplit, size=BUNDLE, per_session=TRAIN_BUNDLES, test_blocks=("rotating",), seed=0,
+            draws=DRAWS) -> Prepared:
     rng = np.random.default_rng(seed)
-    train = train_bundles(split.train, split.train_blocks, size, per_session, rng)
-    test = test_bundles(split.test, size, test_blocks)
+    sets = [train_bundles(split.train, split.train_blocks, size, per_session, rng) for _ in range(max(1, draws))]
+    train = sets[0]
+    # a sentence used for training is never a test sentence (matters for same_day with --test-blocks all)
+    seen = {(r.session_id, r.ordinal) for s in split.train for r in s if r.block in split.train_blocks}
+    test = test_bundles([[r for r in s if (r.session_id, r.ordinal) not in seen] for s in split.test], size, test_blocks)
     digraphs = top_digraphs(sorted({r.prompt for s in split.train for r in s if r.block in split.train_blocks}))
-    rows_train = [bundle_features(b.trials, digraphs) for b in train]
+    rows_sets = [[bundle_features(b.trials, digraphs) for b in bundles] for bundles in sets]
     rows_test = [bundle_features(b.trials, digraphs) for b in test]
-    names = list(rows_train[0]) if rows_train else []
+    names = list(rows_sets[0][0]) if rows_sets[0] else []
     matrix = lambda rows: np.array([[row[n] for n in names] for row in rows], dtype=float)  # noqa: E731
     users = sorted({b.participant for b in train})
     index = {u: i for i, u in enumerate(users)}
     keep = [i for i, b in enumerate(test) if b.participant in index]  # no training bundle -> cannot be enrolled
     test, rows_test = [test[i] for i in keep], [rows_test[i] for i in keep]
-    return Prepared(split, train, test, names, matrix(rows_train), matrix(rows_test),
-                    np.array([index[b.participant] for b in train]), np.array([index.get(b.participant, -1) for b in test]),
-                    users)
+    labels = lambda bundles: np.array([index[b.participant] for b in bundles])  # noqa: E731
+    extra = [(matrix(rows), labels(bundles)) for rows, bundles in zip(rows_sets[1:], sets[1:])]
+    return Prepared(split, train, test, names, matrix(rows_sets[0]), matrix(rows_test), labels(train),
+                    np.array([index.get(b.participant, -1) for b in test]), users, extra)
 
 
 def fit_scores(prep: Prepared, set_name: str, family: str, params: dict, seed=0):
+    """Class scores on the test bundles, averaged over the training draws (one model per draw).
+    Returns the scores, the model of the first draw (for importance plots) and the column indices."""
     columns = [prep.names.index(c) for c in set_columns(set_name, prep.names)]
-    model = make_model(family, params, seed)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        model.fit(prep.X_train[:, columns], prep.y_train)
-        raw = class_scores(model, prep.X_test[:, columns])
-    scores = np.full((len(prep.y_test), len(prep.users)), -np.inf)
-    scores[:, model.classes_] = raw
-    return scores, model, columns
+    scores = np.zeros((len(prep.y_test), len(prep.users)))
+    first = None
+    for k, (X, y) in enumerate([(prep.X_train, prep.y_train), *prep.extra]):
+        model = make_model(family, params, seed + k)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            model.fit(X[:, columns], y)
+            raw = class_scores(model, prep.X_test[:, columns])
+        part = np.full_like(scores, -np.inf)
+        part[:, model.classes_] = raw
+        scores += part
+        if first is None:
+            first = model
+    return scores / (1 + len(prep.extra)), first, columns
 
 
 def metrics(scores, truth) -> dict:
@@ -343,11 +358,11 @@ def chosen(report: dict, set_name: str) -> tuple[str, dict]:
 
 
 def sentence_curve(split: StudySplit, report: dict, sets=("A", "C"), sizes=(1, 3, 5, 10),
-                   per_session=TRAIN_BUNDLES, test_blocks=("rotating",), seed=0) -> dict[str, list[dict]]:
+                   per_session=TRAIN_BUNDLES, test_blocks=("rotating",), seed=0, draws=DRAWS) -> dict[str, list[dict]]:
     """Top-1 accuracy when one sample holds 1, 3, 5 or 10 sentences."""
     out = {s: [] for s in sets if s in report["table"]}
     for size in sizes:
-        prep = prepare(split, size, per_session, test_blocks, seed)
+        prep = prepare(split, size, per_session, test_blocks, seed, draws)
         if not len(prep.test):
             continue
         for s in out:
@@ -367,7 +382,8 @@ def subset(prep: Prepared, keep) -> Prepared:
     return replace(prep, X_train=prep.X_train[tr], y_train=np.array([remap[y] for y in prep.y_train[tr]]),
                    X_test=prep.X_test[te], y_test=np.array([remap[y] for y in prep.y_test[te]]),
                    train=[b for b, k in zip(prep.train, tr) if k], test=[b for b, k in zip(prep.test, te) if k],
-                   users=[prep.users[i] for i in keep])
+                   users=[prep.users[i] for i in keep],
+                   extra=[(X[np.isin(y, keep)], np.array([remap[v] for v in y[np.isin(y, keep)]])) for X, y in prep.extra])
 
 
 def user_curve(prep: Prepared, report: dict, set_name="C", sizes=None, repeats=10, seed=0) -> list[dict]:
@@ -446,9 +462,9 @@ def load_records(args):
 
 
 def run(records, final=False, sets=tuple(FEATURE_SETS), families=FAMILIES, size=BUNDLE, per_session=TRAIN_BUNDLES,
-        test_blocks=("rotating",), n_boot=BOOTSTRAP, seed=0) -> dict:
+        test_blocks=("rotating",), n_boot=BOOTSTRAP, seed=0, draws=DRAWS) -> dict:
     splits, notes = make_splits(records, final)
-    prepared = {s.name: prepare(s, size, per_session, test_blocks, seed) for s in splits}
+    prepared = {s.name: prepare(s, size, per_session, test_blocks, seed, draws) for s in splits}
     reports, selection = [], None
     for name, prep in prepared.items():
         if not len(prep.test):
@@ -468,7 +484,7 @@ def run(records, final=False, sets=tuple(FEATURE_SETS), families=FAMILIES, size=
         else:  # hyperparameters and the family per set both come from Day 2
             choices = {(s, f): selection["params"][f"{s}/{f}"] for s in sets for f in families}
             reports.append(evaluate(prep, sets, families, choices, selection["family"], n_boot, seed))
-    return {"reports": reports, "notes": notes, "final": final, "bundle": size, "train_bundles": per_session,
+    return {"reports": reports, "notes": notes, "final": final, "bundle": size, "train_bundles": per_session, "draws": draws,
             "test_blocks": list(test_blocks), "prepared": prepared}
 
 
@@ -488,6 +504,7 @@ def main(argv=None):
     parser.add_argument("--test-blocks", default="rotating", choices=["rotating", "all"],
                         help="평가 문장: 날짜별 문장만(기본, 처음 보는 문장) 또는 공통 포함")
     parser.add_argument("--bootstrap", type=int, default=BOOTSTRAP)
+    parser.add_argument("--draws", type=int, default=DRAWS, help="학습 묶음 무작위 추출 횟수 (점수 평균)")
     parser.add_argument("--out", type=Path, help="결과 JSON 저장 경로")
     parser.add_argument("--figures", type=Path, help="발표용 그림 저장 폴더")
     parser.add_argument("--page", action="store_true",
@@ -501,7 +518,7 @@ def main(argv=None):
         print("※ 최종 평가(Day 3)입니다. 이 결과를 보고 feature나 모델을 바꾸면 보고 수치가 낙관적이 됩니다.")
     test_blocks = ("rotating",) if args.test_blocks == "rotating" else ("common", "rotating", "legacy")
     result = run(records, args.final, args.sets, args.models, args.bundle, args.train_bundles, test_blocks,
-                 args.bootstrap, args.seed)
+                 args.bootstrap, args.seed, args.draws)
     for report in result["reports"]:
         print_report(report)
     for note in result["notes"]:

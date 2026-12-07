@@ -5,535 +5,757 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Typing Fingerprints</title>
 <meta name="description" content="Can a phone recognize you from how you type and fix your typos? A machine learning course project on smartphone keystroke biometrics.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="light">
 <style>
+/* Design system: see DESIGN.md. Fonts are self-hosted Latin subsets (SIL OFL, assets/fonts/LICENSE.txt). */
+@font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard-latin.woff") format("woff"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("assets/fonts/archivo-latin.woff2") format("woff2"); font-weight: 400 800; font-stretch: 100% 125%; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrainsmono-latin.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+
 :root {
   color-scheme: light;
-  --bg: #fcfcfb;
-  --surface: #ffffff;
-  --surface-2: #f3f3f1;
-  --border: #e3e3df;
-  --text: #191919;
-  --text-2: #5c5c5c;
-  --text-3: #8a8a8a;
-  --accent: #257de0;
-  --insert: #257de0;
-  --delete: #f47230;
-  --ok: #00b894;
-  --pending-bg: #fafaf7;
-  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #141414; --surface: #1b1b1b; --surface-2: #232323; --border: #333333;
-    --text: #efefef; --text-2: #b0b0b0; --text-3: #8a8a8a;
-    --accent: #338ced; --insert: #338ced; --delete: #e76624; --ok: #00a888;
-    --pending-bg: #191919; --shadow: none;
-  }
+  /* base */
+  --ink: #15202E;
+  --paper: #FFFFFF;
+  --panel: #F4F6F9;
+  --navy: #1E3A5F;
+  --slate: #556274;
+  --rule: #D6DCE4;
+  --on-navy: #FFFFFF;
+  /* data: used only for data marks */
+  --key: #257DE0;
+  --bksp: #F47230;
+  --fresh: #00B894;
+  --base: #8F8F8F;
+  --bksp-text: #B3460C;
+  --todo-bg: #FFF3C4; --todo-ink: #6B4E00;
+  /* type */
+  --f-body: "Pretendard", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-head: "Archivo", "Pretendard", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  /* space (4px base) */
+  --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 40px; --s6: 64px; --s7: 96px;
+  --r-panel: 12px; --r-ctl: 8px;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141414; --surface: #1b1b1b; --surface-2: #232323; --border: #333333;
-  --text: #efefef; --text-2: #b0b0b0; --text-3: #8a8a8a;
-  --accent: #338ced; --insert: #338ced; --delete: #e76624; --ok: #00a888;
-  --pending-bg: #191919; --shadow: none;
+  --ink: #E6EBF2; --paper: #0F1722; --panel: #172131; --navy: #8DB4E8; --slate: #9AA7B8; --rule: #2A3647; --on-navy: #0F1722;
+  --key: #338CED; --bksp: #E76624; --fresh: #00A888; --base: #8A8A8A; --bksp-text: #F08A55;
+  --todo-bg: #4A3B00; --todo-ink: #FFE08A;
 }
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.65 Inter, system-ui, sans-serif; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-.wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
-.wide { max-width: 1040px; }
-h1, h2, h3 { font-family: "Source Serif 4", Georgia, serif; line-height: 1.2; letter-spacing: -0.01em; }
-h2 { font-size: 30px; margin: 72px 0 12px; }
-h3 { font-size: 21px; margin: 32px 0 8px; }
-p { margin: 0 0 14px; }
-.muted { color: var(--text-2); }
-.small { font-size: 14px; }
-code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92em; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--s4); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.65 var(--f-body); font-feature-settings: "ss06"; }
+a { color: var(--navy); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 4px; }
+summary { cursor: pointer; }
+b, strong { font-weight: 650; }
+p { margin: 0 0 var(--s3); }
+.mono { font-family: var(--f-mono); font-size: .9em; }
+.muted { color: var(--slate); }
+.small { font-size: 14.5px; line-height: 1.6; }
+.num { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: var(--s3); top: -60px; background: var(--navy); color: var(--on-navy); padding: var(--s2) var(--s3); border-radius: var(--r-ctl); z-index: 20; text-decoration: none; }
+.skip:focus { top: var(--s3); }
+.todo { background: var(--todo-bg); color: var(--todo-ink); border-radius: 4px; padding: 0 5px; font-size: .85em; font-weight: 500; }
 
-/* hero */
-header.hero { text-align: center; padding: 64px 0 24px; }
-.venue { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); font-weight: 600; }
-.hero h1 { font-size: clamp(32px, 5.4vw, 52px); margin: 14px auto 12px; max-width: 820px; }
-.hero .sub { font-size: 19px; color: var(--text-2); max-width: 640px; margin: 0 auto 20px; }
-.authors { font-size: 17px; margin-bottom: 4px; }
-.affil { font-size: 15px; color: var(--text-2); }
-.buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 500; }
-.btn:hover { text-decoration: none; opacity: .88; }
-.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
-.btn svg { width: 16px; height: 16px; }
-.todo { background: #fff3c4; color: #6b4e00; border-radius: 4px; padding: 0 5px; font-size: .85em; font-weight: 500; }
-:root[data-theme="dark"] .todo { background: #4a3b00; color: #ffe08a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .todo { background: #4a3b00; color: #ffe08a; } }
+/* layout: 1120px frame; sections are a 3 / 8 split with the section name in the left column */
+.frame { max-width: 1120px; margin: 0 auto; padding-left: var(--s4); padding-right: var(--s4); }
+.sec { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); column-gap: var(--s5); padding-top: var(--s5); }
+.sec > h2 { grid-column: 1; margin: 0; align-self: start; position: sticky; top: var(--s4); }
+.sec > .body { grid-column: 2; min-width: 0; max-width: 46rem; }
+.sec + .sec { border-top: 1px solid var(--rule); margin-top: var(--s5); }
+.body > h3 { margin-top: var(--s5); }
+.body > h3:first-child { margin-top: 0; }
 
-/* cards */
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); }
-figure { margin: 24px 0; }
-figcaption { font-size: 14.5px; color: var(--text-2); margin-top: 10px; }
-figcaption b { color: var(--text); }
+/* type scale */
+h1, h2, h3, h4, .display { font-family: var(--f-head); color: var(--ink); }
+h1 { font-size: clamp(40px, 7.2vw, 76px); font-weight: 800; font-stretch: 118%; line-height: .98; letter-spacing: -.025em; margin: 0; }
+.question { font-family: var(--f-head); font-size: clamp(21px, 2.9vw, 30px); font-weight: 500; font-stretch: 100%; line-height: 1.25; margin: var(--s3) 0 var(--s4); max-width: 24em; }
+h2 { font-size: 22px; font-weight: 700; font-stretch: 112%; line-height: 1.2; letter-spacing: -.005em; }
+h3 { font-size: 19px; font-weight: 650; font-stretch: 106%; line-height: 1.3; margin: 0 0 var(--s1); }
+h4 { font-size: 16px; font-weight: 650; font-stretch: 106%; margin: 0 0 var(--s1); }
 
-/* replay */
-.replay-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-.prompt { font-family: "JetBrains Mono", monospace; font-size: 15px; color: var(--text-2); }
-.legend { display: flex; gap: 16px; font-size: 13.5px; color: var(--text-2); align-items: center; }
-.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
-.row { padding: 14px 0 6px; border-top: 1px solid var(--border); }
-.row:first-of-type { border-top: 0; }
-.row-label { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-2); margin-bottom: 4px; flex-wrap: wrap; gap: 4px 12px; }
-.row-label b { color: var(--text); font-weight: 600; }
-.typed { font-family: "JetBrains Mono", monospace; font-size: clamp(14px, 2.6vw, 18px); min-height: 1.7em; white-space: pre-wrap; overflow-wrap: anywhere; }
-.typed .bad { color: var(--delete); text-decoration: underline; text-underline-offset: 3px; }
-.typed .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--text); vertical-align: -0.18em; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+/* header */
+.top { padding-top: var(--s6); padding-bottom: var(--s5); }
+.authors { font-size: 18px; font-weight: 600; margin: 0; }
+.affil { color: var(--slate); margin: 2px 0 0; }
+.course { color: var(--slate); font-size: 14.5px; margin: var(--s1) 0 0; }
+.links { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 18px; border-radius: var(--r-ctl);
+  font: 600 15px/1 var(--f-head); font-stretch: 106%; text-decoration: none; border: 1.5px solid var(--navy); color: var(--navy); background: transparent; cursor: pointer; transition: background-color .15s, color .15s; }
+.btn:hover { background: var(--panel); text-decoration: none; }
+.btn.primary { background: var(--navy); color: var(--on-navy); }
+.btn.primary:hover { background: var(--navy); opacity: .9; }
+.btn[aria-disabled="true"] { border-color: var(--rule); color: var(--slate); cursor: default; }
+.btn[aria-disabled="true"]:hover { background: transparent; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+
+/* teaser: the one loud element */
+.teaser { background: var(--panel); border-radius: var(--r-panel); padding: var(--s4) var(--s4) var(--s3); margin: 0; }
+.teaser-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2) var(--s4); align-items: baseline; margin-bottom: var(--s3); }
+.target { font-family: var(--f-mono); font-size: 15px; color: var(--slate); margin: 0; }
+.target b { color: var(--ink); font-weight: 500; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); font-size: 14px; color: var(--slate); align-items: center; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.legend .tick-key { width: 3px; height: 14px; border-radius: 1px; }
+.legend .tick-key.tall { height: 20px; }
+.tl-row { padding: var(--s2) 0 var(--s3); }
+.tl-row + .tl-row { border-top: 1px solid var(--rule); }
+.tl-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px var(--s3); font-size: 14px; color: var(--slate); }
+.tl-meta .who { color: var(--ink); font-family: var(--f-head); font-weight: 650; font-stretch: 106%; font-size: 15px; }
+.typed { font-family: var(--f-mono); font-size: clamp(15px, 2.4vw, 19px); min-height: 1.7em; margin: 2px 0 var(--s1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.typed .bad { color: var(--bksp-text); text-decoration: underline wavy; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.typed .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--ink); vertical-align: -3px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-svg.timeline { width: 100%; height: 46px; display: block; overflow: visible; }
-svg.timeline .axis { stroke: var(--border); stroke-width: 1; }
-svg.timeline .tick { fill: var(--text-3); font: 11px Inter, sans-serif; }
-svg.timeline .dot-insert { fill: var(--insert); }
-svg.timeline .dot-delete { fill: var(--delete); }
-svg.timeline circle { stroke: var(--surface); stroke-width: 2; transition: opacity .15s; }
-svg.timeline circle.future { opacity: .18; }
-svg.timeline .hit { fill: transparent; stroke: none; cursor: default; }
-svg.timeline .playhead { stroke: var(--text); stroke-width: 1.5; }
-.controls { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
-.controls button { font: 500 14px Inter, sans-serif; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
-.controls button:hover { border-color: var(--text-3); }
-.controls .clock { font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--text-2); }
-.tooltip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12.5px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; }
+svg.timeline { display: block; width: 100%; height: 50px; overflow: visible; }
+svg.timeline .axis { stroke: var(--rule); stroke-width: 1; }
+svg.timeline .tick { fill: var(--slate); font: 12px var(--f-body); font-variant-numeric: tabular-nums; }
+svg.timeline .k-insert { stroke: var(--key); stroke-width: 2.5; stroke-linecap: round; }
+svg.timeline .k-delete { stroke: var(--bksp); stroke-width: 3; stroke-linecap: round; }
+svg.timeline .future { opacity: .18; }
+svg.timeline .playhead { stroke: var(--ink); stroke-width: 1.5; }
+svg.timeline .hit { fill: transparent; }
+.controls { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); }
+.controls .btn { border-color: var(--navy); }
+.clock { font-family: var(--f-head); font-variant-numeric: tabular-nums; font-size: 15px; color: var(--slate); min-width: 4.5em; }
+.teaser figcaption { font-size: 14.5px; color: var(--slate); margin-top: var(--s3); max-width: 62rem; }
+.teaser figcaption b { color: var(--ink); }
+.oneline { font-family: var(--f-head); font-size: clamp(22px, 3.1vw, 32px); font-weight: 600; font-stretch: 104%; line-height: 1.25; letter-spacing: -.01em; max-width: 30em; margin: var(--s5) 0 0; }
 
-/* tldr + stats */
-.tldr { font-size: 19px; line-height: 1.6; }
-.tldr b { font-weight: 600; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 26px 0 8px; }
-.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
-.stat .num { font: 700 36px/1.1 "Source Serif 4", serif; }
-.stat .lab { font-size: 14px; color: var(--text-2); margin-top: 6px; }
-.stat.pending .num { color: var(--text-3); }
+/* figures and tables */
+figure { margin: var(--s4) 0; }
+.panel { background: var(--panel); border-radius: var(--r-panel); padding: var(--s4); }
+figcaption { font-size: 14.5px; color: var(--slate); margin-top: var(--s3); }
+figcaption b { color: var(--ink); }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-family: var(--f-head); font-weight: 650; font-stretch: 106%; font-size: 14px; color: var(--slate); border-bottom: 1.5px solid var(--ink); }
+td.nw { white-space: nowrap; }
+#tbl-main table { min-width: 540px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 0; padding-left: 12px; }
+tr.main td { font-weight: 650; }
+.ci-t { color: var(--slate); font-weight: 400; font-size: 13px; display: block; }
+.grp { white-space: nowrap; font-weight: 650; }
+.grp i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: 0; }
+.features td:last-child { color: var(--slate); }
 
-/* protocol */
-.days { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; }
-.day { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-.day h4 { margin: 0 0 2px; font: 600 17px Inter, sans-serif; }
-.day .role { font-size: 13px; color: var(--text-2); margin-bottom: 12px; }
-.blocks { display: flex; gap: 3px; height: 26px; }
-.blocks span { border-radius: 4px; }
-.b-pr { background: var(--surface-2); flex: 2; }
-.b-co { background: var(--insert); flex: 12; }
-.b-ro { background: var(--ok); flex: 12; }
-.gap { align-self: center; font-size: 12.5px; color: var(--text-2); text-align: center; }
-.gap::before { content: "→"; display: block; font-size: 20px; color: var(--text-3); }
-.key { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--text-2); margin-top: 12px; }
+/* data collection timeline */
+.days { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: var(--s2); }
+.day { border: 1px solid var(--rule); border-radius: var(--r-panel); padding: var(--s3); background: var(--paper); }
+.day h4 { margin: 0; }
+.day .role { font-size: 14px; color: var(--slate); margin-bottom: var(--s3); }
+.blocks { display: flex; gap: 3px; height: 16px; }
+.blocks span { border-radius: 3px; }
+.b-pr { flex: 2; background: var(--paper); border: 1px solid var(--rule); }
+.b-co { flex: 12; background: var(--key); }
+.b-ro { flex: 12; background: var(--fresh); }
+.gap { align-self: center; text-align: center; font-size: 13px; color: var(--slate); font-variant-numeric: tabular-nums; }
+.gap::before { content: ""; display: block; width: 28px; height: 1.5px; background: var(--slate); margin: 0 auto 6px; }
+.key { display: flex; gap: var(--s1) var(--s4); flex-wrap: wrap; font-size: 14px; color: var(--slate); margin-top: var(--s3); }
 .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 
-/* feature table */
-table { width: 100%; border-collapse: collapse; font-size: 15px; }
-th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { font-weight: 600; font-size: 13px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
-td.grp { font-weight: 600; white-space: nowrap; }
-.table-scroll { overflow-x: auto; }
-
-/* episode figure */
+/* error episode */
 .episode-scroll { overflow-x: auto; }
-svg.episode { width: 100%; min-width: 620px; height: auto; display: block; }
-svg.episode text { font: 12.5px Inter, sans-serif; fill: var(--text-2); }
-svg.episode .state { font: 500 13px "JetBrains Mono", monospace; fill: var(--text); }
-svg.episode .bad { fill: var(--delete); }
-svg.episode .line { stroke: var(--border); stroke-width: 1.5; }
-svg.episode .ev-insert { fill: var(--insert); }
-svg.episode .ev-delete { fill: var(--delete); }
-svg.episode .brace { stroke: var(--text-2); stroke-width: 1.2; fill: none; }
-svg.episode .blabel { font-weight: 600; fill: var(--text); }
+svg.episode { display: block; width: 100%; min-width: 600px; height: auto; }
+svg.episode text { font: 13px var(--f-body); fill: var(--slate); font-variant-numeric: tabular-nums; }
+svg.episode .state { font-family: var(--f-mono); fill: var(--ink); font-size: 13.5px; }
+svg.episode .bad { fill: var(--bksp-text); }
+svg.episode .line { stroke: var(--rule); stroke-width: 1.5; }
+svg.episode .ev-insert { fill: var(--key); }
+svg.episode .ev-delete { fill: var(--bksp); }
+svg.episode .brace { stroke: var(--slate); stroke-width: 1.2; fill: none; }
+svg.episode .blabel { fill: var(--ink); font-weight: 600; }
 
-/* pipeline */
-.pipe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.step { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; position: relative; }
-.step .n { font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
-.step h4 { margin: 4px 0 6px; font: 600 16px Inter, sans-serif; }
-.step p { font-size: 14px; color: var(--text-2); margin: 0; }
+/* pipeline: a real sequence, so it is numbered */
+ol.pipe { list-style: none; padding: 0; margin: var(--s4) 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); counter-reset: step; }
+ol.pipe li { counter-increment: step; border-top: 1.5px solid var(--ink); padding-top: var(--s2); }
+ol.pipe li::before { content: counter(step); display: block; font: 700 28px/1 var(--f-head); font-stretch: 112%; color: var(--navy); margin-bottom: var(--s2); }
+ol.pipe p { font-size: 14.5px; color: var(--slate); margin: 0; }
+ul.plain { padding-left: 1.1em; margin: 0 0 var(--s3); }
+ul.plain li { margin-bottom: var(--s2); }
+ul.plain li::marker { color: var(--slate); }
+.rq { list-style: none; padding: 0; margin: var(--s3) 0; }
+.rq li { display: grid; grid-template-columns: 3.2em 1fr; gap: var(--s2); padding: var(--s2) 0; border-top: 1px solid var(--rule); }
+.rq li:last-child { border-bottom: 1px solid var(--rule); }
+.rq .id { font: 700 15px/1.65 var(--f-head); font-stretch: 112%; color: var(--navy); }
 
-/* results placeholders */
-.results { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.pending-fig { border: 1.5px dashed var(--border); border-radius: 14px; padding: 18px; background: var(--pending-bg); min-height: 170px; display: flex; flex-direction: column; }
-.pending-fig .tag { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
-.pending-fig h4 { margin: 6px 0 6px; font: 600 16px Inter, sans-serif; }
-.pending-fig p { font-size: 14px; color: var(--text-2); margin: 0; }
-.pending-fig .rq { margin-top: auto; padding-top: 10px; font-size: 13px; color: var(--accent); font-weight: 500; }
-.banner { border-left: 3px solid var(--delete); padding: 10px 14px; background: var(--surface); border-radius: 0 10px 10px 0; font-size: 15px; margin: 14px 0 20px; }
-
-/* charts */
-:root { --s1: #257de0; --sbase: #8f8f8f; --g-rhythm: #257de0; --g-errors: #f47230; --g-correction: #00b894; --grid: #ececea; }
-:root[data-theme="dark"] { --s1: #338ced; --sbase: #8a8a8a; --g-rhythm: #338ced; --g-errors: #e76624; --g-correction: #00a888; --grid: #2a2a2a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s1: #338ced; --sbase: #8a8a8a; --g-rhythm: #338ced; --g-errors: #e76624; --g-correction: #00a888; --grid: #2a2a2a; } }
-.chart { margin: 0 0 22px; }
-.fig-title { margin: 0; font-size: 20px; }
-.fig-sub { margin: 4px 0 12px; font-size: 14px; color: var(--text-2); }
-.rq-tag { display: inline-block; margin-left: 6px; font-size: 11.5px; font-weight: 600; color: var(--accent); letter-spacing: .03em; }
+/* results */
+.notice { border-radius: var(--r-ctl); background: var(--panel); padding: var(--s3); font-size: 15px; margin: 0 0 var(--s4); }
+.notice.warn { background: var(--todo-bg); color: var(--todo-ink); font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin: var(--s2) 0 var(--s4); }
+.stat { border-top: 1.5px solid var(--ink); padding-top: var(--s2); }
+.stat .v { font: 700 44px/1.05 var(--f-head); font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.stat .l { font-size: 14px; color: var(--slate); margin-top: var(--s1); line-height: 1.45; }
+.stat.pending .v { color: var(--slate); }
+.stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats.four .stat .v { font-size: 34px; }
+.day .ppl { font-weight: 650; color: var(--navy); margin: calc(-1 * var(--s2)) 0 var(--s2); font-variant-numeric: tabular-nums; }
+.flow { list-style: none; padding: 0; margin: var(--s3) 0 var(--s4); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); }
+.flow li { border-top: 2px solid var(--ink); padding-top: var(--s2); }
+.flow li > b { display: block; white-space: nowrap; font: 700 23px/1.1 var(--f-head); font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.flow li > span { display: block; font-weight: 650; margin-top: var(--s1); }
+.flow li > p { font-size: 14px; line-height: 1.5; color: var(--slate); margin: var(--s2) 0 0; }
+.align { font-family: var(--f-mono); font-size: 17px; line-height: 2; white-space: pre; overflow-x: auto; }
+.align .lab { display: inline-block; width: 7.5ch; color: var(--slate); }
+.align mark { background: none; color: var(--bksp-text); font-weight: 700; text-decoration: underline wavy; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.table-scroll + p { margin-top: var(--s4); }
+table.grid td:first-child { font-weight: 650; white-space: nowrap; }
+table.grid td:last-child { font-variant-numeric: tabular-nums; }
+.chart { margin: var(--s5) 0 0; }
+.explore { margin-top: var(--s5); }
+.fig-sub { margin: 0 0 var(--s3); font-size: 15px; color: var(--slate); }
+.rq-tag { font-weight: 600; color: var(--navy); white-space: nowrap; }
 .chart-body { width: 100%; }
 .chart-body.center { display: flex; justify-content: center; }
-.chart-legend { margin: 0 0 6px; flex-wrap: wrap; }
-svg.chart-svg { display: block; overflow: visible; font-family: Inter, sans-serif; }
-svg.chart-svg .grid { stroke: var(--grid); stroke-width: 1; }
-svg.chart-svg .base, svg.chart-svg .zero { stroke: var(--text-3); stroke-width: 1; }
-svg.chart-svg .chance { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
-svg.chart-svg .tick { fill: var(--text-3); font-size: 11.5px; }
-svg.chart-svg .axis-title { fill: var(--text-2); font-size: 12.5px; }
-svg.chart-svg .row-lbl { fill: var(--text); font-size: 13.5px; }
-svg.chart-svg .row-lbl.strong, svg.chart-svg .strong { font-weight: 600; }
-svg.chart-svg .row-sub { fill: var(--text-3); font-size: 12px; font-weight: 400; }
-svg.chart-svg .val { fill: var(--text); font-size: 12.5px; font-weight: 500; }
-svg.chart-svg .chance-lbl { fill: var(--text-2); font-size: 11.5px; }
-svg.chart-svg .direct { font-size: 12.5px; font-weight: 600; fill: var(--text); }
+.chart-legend { margin: 0 0 var(--s2); }
+details.tbl { margin-top: var(--s3); font-size: 15px; }
+details.tbl summary { color: var(--navy); font-weight: 600; padding: 10px 0; }
+table.num { font-size: 14px; }
+table.num td { white-space: nowrap; }
+table.num td.chosen { background: var(--panel); font-weight: 650; }
+.pending-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.pending-fig { border: 1.5px dashed var(--rule); border-radius: var(--r-panel); padding: var(--s3); }
+.pending-fig h4 { margin-bottom: var(--s1); }
+.pending-fig p { font-size: 14.5px; color: var(--slate); margin: 0; }
+.pending-fig .rq-tag { display: block; margin-top: var(--s2); font-size: 14px; }
+
+/* charts (SVG built by assets/charts.js) */
+:root { --c-s1: var(--key); --c-sbase: var(--base); --c-rhythm: var(--key); --c-errors: var(--bksp); --c-correction: var(--fresh); --c-grid: #E7EBF0; }
+:root[data-theme="dark"] { --c-grid: #243041; }
+svg.chart-svg { display: block; overflow: visible; font-family: var(--f-body); font-variant-numeric: tabular-nums; }
+svg.chart-svg .grid { stroke: var(--c-grid); stroke-width: 1; }
+svg.chart-svg .base, svg.chart-svg .zero { stroke: var(--slate); stroke-width: 1; }
+svg.chart-svg .chance { stroke: var(--slate); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+svg.chart-svg .tick { fill: var(--slate); font-size: 12px; }
+svg.chart-svg .axis-title { fill: var(--slate); font-size: 13px; }
+svg.chart-svg .row-lbl { fill: var(--ink); font-size: 14px; }
+svg.chart-svg .row-lbl.strong, svg.chart-svg .strong { font-weight: 650; }
+svg.chart-svg .row-sub { fill: var(--slate); font-size: 12.5px; font-weight: 400; }
+svg.chart-svg .val { fill: var(--ink); font-size: 13px; font-weight: 600; }
+svg.chart-svg .chance-lbl { fill: var(--slate); font-size: 12px; }
+svg.chart-svg .direct { font-size: 13px; font-weight: 650; fill: var(--ink); }
 svg.chart-svg .ci { stroke-width: 2.5; stroke-linecap: round; }
 svg.chart-svg .line { stroke-width: 2; fill: none; }
-svg.chart-svg .dot { stroke: var(--surface); stroke-width: 2; }
-svg.chart-svg .s1 .ci, svg.chart-svg .s1 .line { stroke: var(--s1); }
-svg.chart-svg .s1 .dot { fill: var(--s1); }
-svg.chart-svg .sbase .ci, svg.chart-svg .sbase .line { stroke: var(--sbase); }
-svg.chart-svg .sbase .dot { fill: var(--sbase); }
+svg.chart-svg .dot { stroke: var(--paper); stroke-width: 2; }
+svg.chart-svg .s1 .ci, svg.chart-svg .s1 .line { stroke: var(--c-s1); }
+svg.chart-svg .s1 .dot { fill: var(--c-s1); }
+svg.chart-svg .sbase .ci, svg.chart-svg .sbase .line { stroke: var(--c-sbase); }
+svg.chart-svg .sbase .dot { fill: var(--c-sbase); }
 svg.chart-svg .hit { fill: transparent; }
-svg.chart-svg .heat { fill: var(--s1); }
-svg.chart-svg .heat-bg { fill: var(--surface-2); }
-svg.chart-svg .bar.g-rhythm { fill: var(--g-rhythm); }
-svg.chart-svg .bar.g-errors { fill: var(--g-errors); }
-svg.chart-svg .bar.g-correction { fill: var(--g-correction); }
+svg.chart-svg .heat { fill: var(--c-s1); }
+svg.chart-svg .heat-bg { fill: var(--panel); }
+svg.chart-svg .bar.g-rhythm { fill: var(--c-rhythm); }
+svg.chart-svg .bar.g-errors { fill: var(--c-errors); }
+svg.chart-svg .bar.g-correction { fill: var(--c-correction); }
 .legend .key-dot, .legend .key-sq, .legend .key-dash { display: inline-block; margin-right: 6px; vertical-align: 1px; }
 .legend .key-dot { width: 9px; height: 9px; border-radius: 50%; }
 .legend .key-sq { width: 10px; height: 10px; border-radius: 2px; }
-.legend .key-dash { width: 18px; height: 0; border-top: 2px dashed var(--text-2); vertical-align: 3px; }
-.legend .s1 { background: var(--s1); }
-.legend .sbase { background: var(--sbase); }
-.legend .g-rhythm { background: var(--g-rhythm); }
-.legend .g-errors { background: var(--g-errors); }
-.legend .g-correction { background: var(--g-correction); }
-details.tbl { margin-top: 14px; font-size: 14px; }
-details.tbl summary { cursor: pointer; color: var(--accent); font-weight: 500; }
-table.num { font-size: 13.5px; margin-top: 8px; }
-table.num td { white-space: nowrap; }
-table.num td.chosen { background: var(--surface-2); font-weight: 600; }
-table.num .ci-t { color: var(--text-3); font-weight: 400; font-size: 12px; }
-.banner.warn { border-left-color: var(--delete); font-weight: 600; }
-.tooltip { white-space: pre; line-height: 1.45; }
+.legend .key-dash { width: 18px; height: 0; border-top: 2px dashed var(--slate); vertical-align: 3px; }
+.legend .s1 { background: var(--c-s1); }
+.legend .sbase { background: var(--c-sbase); }
+.legend .g-rhythm { background: var(--c-rhythm); }
+.legend .g-errors { background: var(--c-errors); }
+.legend .g-correction { background: var(--c-correction); }
+.tooltip { position: fixed; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 13px; line-height: 1.45; padding: 6px 10px; border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 10; white-space: pre; font-variant-numeric: tabular-nums; }
 
-ul.clean { padding-left: 20px; margin: 0 0 14px; }
-ul.clean li { margin-bottom: 6px; }
-pre.bib { background: var(--surface-2); border-radius: 10px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
-footer { margin: 80px 0 40px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13.5px; color: var(--text-3); text-align: center; }
+/* segmented switch, sliders */
+.seg { display: inline-flex; border: 1.5px solid var(--navy); border-radius: var(--r-ctl); overflow: hidden; }
+.seg button { font: 600 14px/1 var(--f-head); font-stretch: 104%; min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--navy); cursor: pointer; }
+.seg button + button { border-left: 1.5px solid var(--navy); }
+.seg button[aria-pressed="true"] { background: var(--navy); color: var(--on-navy); }
+.controls { flex-wrap: wrap; }
+.controls .seg { margin-left: auto; }
+svg.timeline .b-gap { fill: var(--key); }
+svg.timeline .b-fix { fill: var(--bksp); }
+svg.timeline .chr { fill: var(--slate); font: 10.5px var(--f-mono); }
+input[type="range"] { accent-color: var(--navy); width: 100%; min-height: 32px; cursor: pointer; }
+.stepper { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s2) var(--s3); margin-top: var(--s3); }
+.stepper .say { grid-column: 1 / -1; margin: 0; font-size: 15px; min-height: 3.2em; }
+svg.episode .ep-ev, svg.episode .ep-b { transition: opacity .2s; }
+svg.episode .ep-ev.off { opacity: .12; }
+svg.episode .ep-b.off { opacity: 0; }
 
-@media (max-width: 760px) {
-  body { font-size: 16px; }
-  h2 { font-size: 25px; margin-top: 56px; }
-  .stats { grid-template-columns: 1fr; }
-  .days { grid-template-columns: 1fr; }
-  .gap::before { content: "↓"; }
-  .pipe, .results { grid-template-columns: 1fr; }
-  .card { padding: 16px; }
-  table.features thead { display: none; }
-  table.features, table.features tbody, table.features tr, table.features td { display: block; width: 100%; }
-  table.features tr { padding: 12px 0; border-bottom: 1px solid var(--border); }
-  table.features td { border: 0; padding: 2px 0; }
-  table.features td.grp { font-size: 16px; }
-  table.features td:last-child { color: var(--text-2); font-size: 14px; }
+/* try it yourself */
+.try { background: var(--panel); border-radius: var(--r-panel); padding: var(--s4); }
+.try-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--s1) var(--s3); font-size: 14px; color: var(--slate); }
+.try-prompt { font-family: var(--f-mono); font-size: clamp(16px, 2.4vw, 19px); margin: var(--s2) 0 var(--s3); color: var(--ink); }
+.try input[type="text"] { width: 100%; min-height: 48px; font: 17px var(--f-mono); padding: 10px 12px; border: 1.5px solid var(--slate); border-radius: var(--r-ctl); background: var(--paper); color: var(--ink); }
+.try input[type="text"]:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; border-color: var(--navy); }
+.try .typed { font-size: 15px; min-height: 1.6em; margin: var(--s2) 0 0; color: var(--slate); }
+.try svg.timeline { height: 40px; margin-top: var(--s2); }
+.try-live { font-size: 14px; color: var(--slate); font-variant-numeric: tabular-nums; margin: var(--s1) 0 0; }
+.try-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.btn:disabled { border-color: var(--rule); color: var(--slate); background: transparent; cursor: default; opacity: 1; }
+.privacy { font-size: 14px; color: var(--slate); margin: var(--s3) 0 0; }
+#try-out { margin-top: var(--s4); }
+#try-out table { font-size: 14.5px; }
+#try-out th[scope="row"] { font-weight: 500; width: 46%; }
+#try-out .fid { font-family: var(--f-head); font-weight: 700; font-stretch: 108%; color: var(--navy); margin-right: 4px; }
+#try-out .hint { display: block; font-size: 13px; color: var(--slate); font-weight: 400; }
+#try-out td.n { width: 18%; vertical-align: top; }
+#try-out td.r { width: 36%; padding-right: 0; padding-left: 12px; vertical-align: middle; }
+#try-out .grp-row th { padding-top: var(--s3); border-bottom: 1.5px solid var(--ink); font-family: var(--f-head); font-weight: 650; font-stretch: 106%; }
+#try-out .grp-row i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; }
+.g-rhythm { background: var(--key); } .g-errors { background: var(--bksp); } .g-correction { background: var(--fresh); }
+svg.range { display: block; width: 100%; height: 30px; overflow: visible; }
+svg.range .r-axis { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+svg.range .r-outer { fill: #DCE3EC; }
+svg.range .r-inner { fill: #B4C2D4; }
+svg.range .r-med { stroke: var(--slate); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+svg.range .r-typist { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+svg.range .r-you { fill: var(--navy); stroke: var(--paper); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.legend .k-band { width: 18px; height: 10px; border-radius: 2px; background: #B4C2D4; }
+.legend .k-band.outer { background: #DCE3EC; }
+.legend .k-you { width: 11px; height: 11px; border-radius: 50%; background: var(--navy); }
+.legend .k-typ { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); }
+
+/* feature map */
+svg.chart-svg .pt { fill: var(--base); fill-opacity: .55; stroke: var(--paper); stroke-width: 1; transition: fill-opacity .15s; }
+svg.chart-svg .pt.named-a { fill: var(--c-s1); fill-opacity: 1; }
+svg.chart-svg .pt.named-b { fill: var(--c-correction); fill-opacity: 1; }
+svg.chart-svg.focus .pt { fill-opacity: .15; }
+svg.chart-svg.focus .pt.on { fill: var(--ink); fill-opacity: 1; }
+svg.chart-svg .frame-box { fill: none; stroke: var(--rule); }
+.legend .g-a { background: var(--c-s1); } .legend .g-b { background: var(--c-correction); } .legend .g-other { background: var(--base); }
+
+/* bibtex */
+.bib { position: relative; }
+.bib pre { background: var(--panel); border-radius: var(--r-panel); padding: var(--s4); padding-right: 104px; margin: 0; overflow-x: auto; font: 13.5px/1.6 var(--f-mono); color: var(--ink); }
+.bib .btn { position: absolute; top: var(--s3); right: var(--s3); min-height: 40px; padding: 0 14px; font-size: 14px; background: var(--paper); }
+ol.refs { padding-left: 1.4em; font-size: 15px; }
+ol.refs li { margin-bottom: var(--s2); }
+
+footer.frame { border-top: 1px solid var(--rule); margin-top: var(--s7); padding-top: var(--s4); padding-bottom: var(--s6); font-size: 14.5px; color: var(--slate); }
+
+@media (max-width: 860px) {
+  .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow li:last-child { grid-column: 1 / -1; }
+  .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sec { grid-template-columns: minmax(0, 1fr); }
+  .sec > h2 { position: static; margin-bottom: var(--s3); }
+  .sec > h2, .sec > .body { grid-column: 1; }
+  ol.pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s4); }
 }
-@media (prefers-reduced-motion: reduce) { .typed .caret { animation: none; } }
+@media (max-width: 600px) {
+  .frame { padding-left: var(--s3); padding-right: var(--s3); }
+  .controls .seg { margin-left: 0; }
+  .try { padding: var(--s3); }
+  #try-out table, #try-out tbody, #try-out tr, #try-out th, #try-out td { display: block; width: auto !important; }
+  #try-out tr { padding: var(--s2) 0; border-bottom: 1px solid var(--rule); }
+  #try-out th[scope="row"], #try-out td { border: 0; padding: 2px 0; }
+  #try-out td.n { text-align: left; }
+  .top { padding-top: var(--s5); }
+  .teaser { padding: var(--s3); border-radius: var(--r-ctl); }
+  .days { grid-template-columns: 1fr; }
+  .gap { padding: 2px 0; }
+  .gap::before { width: 1.5px; height: 14px; }
+  .stats { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  .stat .v { font-size: 38px; }
+  .pending-grid { grid-template-columns: minmax(0, 1fr); }
+  .panel { padding: var(--s3); }
+  table.features thead { display: none; }
+  table.features tr { display: block; padding: var(--s2) 0; border-bottom: 1px solid var(--rule); }
+  table.features td { display: block; border: 0; padding: 2px 0; }
+  .bib pre { padding-right: var(--s4); padding-top: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typed .caret { animation: none; }
+  .btn, .tooltip, svg.episode .ep-ev, svg.episode .ep-b, svg.chart-svg .pt { transition: none; }
+}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
-<header class="hero wrap">
-  <div class="venue">SME3006 Machine Learning · Final Project · Fall 2026</div>
-  <h1>Typing Fingerprints: Can Your Phone Tell It's You From How You Type?</h1>
-  <p class="sub">We identify smartphone users from just five typed sentences, using their typing rhythm and the way they catch and fix their own typos.</p>
-  <div class="authors">Seojun Yang &nbsp;·&nbsp; Sihyun Seol &nbsp;·&nbsp; Jaewon Choi</div>
-  <div class="affil">Department of Smart Mobility Engineering, Inha University</div>
-  <div class="buttons">
-    <a class="btn" href="https://github.com/chlwodnjs33/typing-fingerprint"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>Code</a>
-    <a class="btn ghost" href="#">Slides</a>
-    <a class="btn ghost" href="#method">Method</a>
-    <a class="btn ghost" href="#results">Results</a>
-  </div>
+<header class="frame top">
+  <h1>Typing Fingerprints</h1>
+  <p class="question">Can your phone tell it's you from how you type?</p>
+  <p class="authors">Seojun Yang, Sihyun Seol, Jaewon Choi</p>
+  <p class="affil">Department of Smart Mobility Engineering, Inha University</p>
+  <p class="course">Final project for SME3006 Machine Learning, fall 2026</p>
+  <nav class="links" aria-label="Project links">
+    <a class="btn primary" href="https://github.com/chlwodnjs33/typing-fingerprint"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>Code</a>
+    <a class="btn" role="link" aria-disabled="true">Slides (Dec 9)</a>
+    <a class="btn" href="#try">Try it yourself</a>
+    <a class="btn" href="#results">Results</a>
+    <a class="btn" href="#bibtex">BibTeX</a>
+  </nav>
 </header>
 
-<main>
-<section class="wrap wide">
-  <figure class="card" id="replay">
-    <div class="replay-head">
-      <div class="prompt" id="replay-prompt"></div>
-      <div class="legend"><span><i style="background:var(--insert)"></i>Letter typed</span><span><i style="background:var(--delete)"></i>Backspace</span></div>
+<main id="main">
+<div class="frame">
+  <figure class="teaser" id="replay">
+    <div class="teaser-head">
+      <p class="target">Target: <b id="replay-prompt"></b></p>
+      <div class="legend" id="leg-time-mode" aria-hidden="true"><span><i class="tick-key" style="background:var(--key)"></i>Letter typed</span><span><i class="tick-key tall" style="background:var(--bksp)"></i>Backspace</span></div>
+      <div class="legend" id="leg-letter-mode" aria-hidden="true" hidden><span><i class="tick-key" style="background:var(--key)"></i>Gap before each letter</span><span><i class="tick-key" style="background:var(--bksp)"></i>Letter retyped after a fix</span></div>
     </div>
     <div id="replay-rows"></div>
-    <div class="controls"><button id="replay-btn" type="button">▶ Replay</button><span class="clock" id="replay-clock">0.0 s</span></div>
-    <figcaption><b>One sentence, replayed in real time: Typist A on two different days, and Typist B, a different person.</b> Each dot is one keystroke. On this sentence both typists have almost the same median pace, about 250 ms per key, so speed alone cannot tell them apart. A model has to rely on other cues, such as the rhythm within and between words and the way typos get fixed.</figcaption>
-  </figure>
-</section>
-
-<section class="wrap">
-  <h2>TL;DR</h2>
-  <p class="tldr">We built a web app that records every keystroke people make on their own phone, collected the same typing task from each participant on <b>three different days</b>, and trained classic machine-learning models to answer one question: <b>given five sentences someone has never typed before, which participant typed them?</b> Besides typing speed, we measure how people <b>make and fix mistakes</b>: how long it takes them to notice a typo, how far they keep typing before deleting, and how quickly they recover.</p>
-  <div class="stats">
-    <div class="stat pending"><div class="num" id="stat-n">—</div><div class="lab">participants in the test</div></div>
-    <div class="stat pending"><div class="num" id="stat-chance">—</div><div class="lab">accuracy of random guessing (1 / participants)</div></div>
-    <div class="stat pending"><div class="num" id="stat-top1">—</div><div class="lab" id="stat-top1-lab">top-1 accuracy on Day 3, sentences never typed before</div></div>
-  </div>
-  <p class="small muted" id="stat-note">Numbers are filled in after the final evaluation on Day 3 data.</p>
-
-  <h2>The question</h2>
-  <p>Passwords protect what you <em>know</em>. Keystroke biometrics asks whether <em>how</em> you type is personal enough to identify you. This is well studied on desktop keyboards. Phones are harder: iPhone browsers do not report how long a key is held down, so only the timing between keystrokes is available.</p>
-  <p>We add a second signal that has received less attention: <b>error-correction behavior</b>. Everyone makes typos, but people differ in how quickly they notice them, whether they keep typing first, and how they delete. We ask three questions:</p>
-  <ul class="clean">
-    <li><b>RQ1.</b> Can correction behavior <em>alone</em> identify a person better than chance?</li>
-    <li><b>RQ2.</b> Does adding correction features to rhythm features improve identification? <span class="muted">(main comparison)</span></li>
-    <li><b>RQ3.</b> Does it still work on a different day, on sentences the person has never typed?</li>
-  </ul>
-</section>
-
-<section class="wrap" id="method">
-  <h2>Collecting the data</h2>
-  <p>Participants open a link on their own phone and copy short English sentences shown on screen. Our web app logs every change to the text box with a millisecond timestamp, including every backspace. Autocorrect and predictive text are disabled, so the record reflects the person rather than the keyboard's suggestions.</p>
-  <figure>
-    <div class="days">
-      <div class="day"><h4>Day 1</h4><div class="role">Training data</div><div class="blocks"><span class="b-pr"></span><span class="b-co"></span><span class="b-ro"></span></div></div>
-      <div class="gap">≥ 24 h</div>
-      <div class="day"><h4>Day 2</h4><div class="role">Model selection</div><div class="blocks"><span class="b-pr"></span><span class="b-co"></span><span class="b-ro"></span></div></div>
-      <div class="gap">≥ 24 h</div>
-      <div class="day"><h4>Day 3</h4><div class="role">Final test, used once</div><div class="blocks"><span class="b-pr"></span><span class="b-co"></span><span class="b-ro"></span></div></div>
+    <div class="controls">
+      <button class="btn" id="replay-btn" type="button" aria-describedby="replay-desc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Replay</span></button>
+      <span class="clock" id="replay-clock" aria-hidden="true">0.0 s</span>
+      <div class="seg" id="replay-view" role="group" aria-label="How to show each keystroke">
+        <button type="button" data-mode="time" aria-pressed="true">Over time</button><button type="button" data-mode="letters" aria-pressed="false">Letter by letter</button>
+      </div>
     </div>
-    <div class="key"><span><i style="background:var(--surface-2);border:1px solid var(--border)"></i>2 practice sentences (not analyzed)</span><span><i style="background:var(--insert)"></i>12 common sentences, same every day</span><span><i style="background:var(--ok)"></i>12 day-specific sentences, new each day</span></div>
-    <figcaption><b>Each participant types 26 sentences per day on three separate days, at least 24 hours apart</b> (enforced by the server). We test only on day-specific sentences, so the model is always judged on text that person has never typed before.</figcaption>
+    <figcaption id="replay-desc"><b>The same sentence typed by Typist A on different days, and by Typist B, a different person, replayed in real time.</b>
+      <span id="replay-note-time">Each tick is one keystroke. Both typists have almost the same median pace, about 250 ms per key, so speed alone cannot tell them apart. Switch to <i>Letter by letter</i> to compare their rhythm.</span>
+      <span id="replay-note-letter" hidden>Each bar is the time before one letter of the finished sentence, capped at one second. The number on the right is the correlation of each row's bars with the first row: Typist A's own rhythm repeats from day to day more closely than Typist B's matches it.</span></figcaption>
   </figure>
-  <p class="small muted">Sessions are screened before any model is trained, by rules fixed in advance: sessions typed on a non-phone device, or with fewer than 20 of 24 valid sentences, are excluded.</p>
+  <p class="oneline">Five sentences typed on your own phone may be enough to tell who typed them, and the way you fix typos is part of the signature.</p>
+</div>
 
-  <h2>What we measure</h2>
-  <p>One sentence is too short to say much, so we pool <b>five sentences</b> into one sample and compute 12 features in three groups.</p>
-  <div class="table-scroll">
-  <table class="features">
-    <thead><tr><th>Group</th><th>Features</th><th>Intuition</th></tr></thead>
-    <tbody>
-      <tr><td class="grp">Rhythm</td><td>x1 median gap between keystrokes · x2 spread of gaps · x3 gap inside words · x4 gap from space to the next word</td><td>How fast and how steadily you type</td></tr>
-      <tr><td class="grp">Errors &amp; deleting</td><td>x5 typos per 100 letters · x6 share of keystrokes that are deletes · x7 pause before a delete run · x8 gap between consecutive deletes</td><td>How often you slip, and how you hit backspace</td></tr>
-      <tr><td class="grp">Correction</td><td>x9 time from typo to first delete · x10 letters typed after the typo before deleting · x11 time from typo until the text is correct again · x12 share of typos deleted immediately</td><td>How you notice and repair a mistake</td></tr>
-    </tbody>
-  </table>
+<section class="frame sec" id="abstract" aria-labelledby="h-abstract">
+  <h2 id="h-abstract">Abstract</h2>
+  <div class="body">
+    <p>Keystroke biometrics asks whether <em>how</em> you type is personal enough to identify you. On smartphones the usual signal is weaker, because iPhone browsers do not report how long a key is held. We test whether a second signal, <strong>error-correction behavior</strong>, adds to typing rhythm. We built a web app that logs every keystroke and backspace with millisecond timestamps, and collected the same copy-typing task from each participant on their own phone on three days, at least 24 hours apart. From each sample of five sentences we compute 12 features covering rhythm, errors and correction, and train classic classifiers (logistic regression, SVM, random forest, gradient boosting) to name the typist. Models and hyperparameters are chosen on Day 2 (validation) and tested once on Day 3 (held-out test), on sentences the person has never typed.</p>
+    <p id="abs-result" class="muted">Results will appear here after the final Day 3 evaluation.</p>
   </div>
-  <figure class="card">
-    <div class="episode-scroll"><svg class="episode" viewBox="0 0 760 210" role="img" aria-label="An error episode: a wrong letter at 0 ms, two more letters, first backspace at 1319 ms, text correct again at 1853 ms.">
-      <line class="line" x1="40" y1="120" x2="720" y2="120"/>
-      <!-- events: t -> x = 40 + t * 0.33 -->
-      <g>
-        <circle class="ev-insert" cx="40" cy="120" r="7"/><text class="state" x="40" y="96" text-anchor="middle">I us<tspan class="bad">a</tspan></text><text x="40" y="146" text-anchor="middle">0 ms</text>
-        <circle class="ev-insert" cx="205" cy="120" r="6"/><text class="state" x="205" y="96" text-anchor="middle">I us<tspan class="bad">al</tspan></text><text x="205" y="146" text-anchor="middle">500</text>
-        <circle class="ev-insert" cx="339" cy="120" r="6"/><text class="state" x="339" y="96" text-anchor="middle">I us<tspan class="bad">all</tspan></text><text x="339" y="146" text-anchor="middle">906</text>
-        <circle class="ev-delete" cx="475" cy="120" r="7"/><text class="state" x="475" y="96" text-anchor="middle">I us<tspan class="bad">al</tspan></text><text x="475" y="146" text-anchor="middle">1319</text>
-        <circle class="ev-delete" cx="568" cy="120" r="6"/><text class="state" x="568" y="96" text-anchor="middle">I us<tspan class="bad">a</tspan></text><text x="568" y="146" text-anchor="middle">1600</text>
-        <circle class="ev-delete" cx="651" cy="120" r="7"/><text class="state" x="651" y="96" text-anchor="middle">I us</text><text x="651" y="146" text-anchor="middle">1853</text>
-      </g>
-      <text x="40" y="22">Target: <tspan class="state">I usually drink coffee before class.</tspan></text>
-      <path class="brace" d="M40 166 v8 h435 v-8"/><text class="blabel" x="257" y="192" text-anchor="middle">x9 = 1319 ms to first delete</text>
-      <path class="brace" d="M40 72 v-8 h611 v8"/><text class="blabel" x="345" y="56" text-anchor="middle">x11 = 1853 ms until correct again</text>
-    </svg></div>
-    <figcaption><b>One error episode.</b> The person types a wrong letter (<span class="mono">a</span> instead of <span class="mono">u</span>), keeps going for two more letters (x10 = 2), presses backspace 1.3 s after the mistake (x9), and is back on track after 1.9 s (x11). Blue: letter typed. Orange: backspace.</figcaption>
-  </figure>
-
-  <h2>Models and evaluation</h2>
-  <div class="pipe">
-    <div class="step"><div class="n">Step 1</div><h4>5 sentences</h4><p>One sample = five sentences typed by the same person in one session.</p></div>
-    <div class="step"><div class="n">Step 2</div><h4>12 features</h4><p>Rhythm, errors and correction, standardized using training data only.</p></div>
-    <div class="step"><div class="n">Step 3</div><h4>Classifier</h4><p>Logistic regression, RBF-SVM, random forest, gradient boosting.</p></div>
-    <div class="step"><div class="n">Step 4</div><h4>Who typed it?</h4><p>A ranking of all participants. Correct if the true person is ranked first.</p></div>
-  </div>
-  <p style="margin-top:18px">We compare feature sets to isolate each signal: <b>A</b> rhythm only, <b>B</b> correction behavior only, <b>C</b> all 12, plus a speed-only baseline. The protocol keeps the test honest:</p>
-  <ul class="clean">
-    <li>Models are trained on Day 1 and tuned on Day 2. Every hyperparameter and model choice is made on Day 2.</li>
-    <li>Day 3 is used once, at the end, with those choices frozen. Nothing is selected on Day 3.</li>
-    <li>We report 95% confidence intervals from a bootstrap over participants, because the number of people is small.</li>
-  </ul>
 </section>
 
-<section class="wrap" id="results">
-  <h2>Results</h2>
-  <div class="banner" id="results-banner">Data collection is ongoing. The figures below are placeholders and will be replaced with the final Day 3 evaluation.</div>
-  <div id="results-live" hidden>
-    <p class="muted small" id="results-intro"></p>
-    <figure class="card chart">
-      <h3 class="fig-title">How often does the model name the right person?</h3>
-      <p class="fig-sub">Top-1 accuracy for each feature set <span class="rq-tag">RQ1 · RQ2</span></p>
-      <div class="legend chart-legend" id="leg-acc"></div>
-      <div class="chart-body" id="fig-acc"></div>
-      <figcaption id="cap-acc"></figcaption>
-      <details class="tbl"><summary>All models, all feature sets</summary><div class="table-scroll" id="tbl-acc"></div><p class="small muted">Highlighted: the model family chosen on Day 2, which is the one reported above. Ranges are 95% intervals.</p></details>
-    </figure>
-    <figure class="card chart" id="fig-diff-wrap">
-      <h3 class="fig-title">Does correction behavior help?</h3>
-      <p class="fig-sub">Accuracy of set C (all 12) minus set A (rhythm only) <span class="rq-tag">RQ2 · main comparison</span></p>
-      <div class="chart-body" id="fig-diff"></div>
-      <figcaption id="cap-diff"></figcaption>
-    </figure>
-    <figure class="card chart">
-      <h3 class="fig-title">Does it still work on another day?</h3>
-      <p class="fig-sub">Top-1 accuracy as the gap between training and test grows <span class="rq-tag">RQ3</span></p>
-      <div class="legend chart-legend" id="leg-time"></div>
-      <div class="chart-body" id="fig-time"></div>
-      <figcaption><b>Same day:</b> trained and tested within Day 1 (optimistic). <b>Next day:</b> trained on Day 1, tested on Day 2. <b>Two days later:</b> trained on Days 1–2, tested on Day 3. Bars: 95% intervals.</figcaption>
-    </figure>
-    <figure class="card chart" id="fig-sent-wrap">
-      <h3 class="fig-title">How much typing is enough?</h3>
-      <p class="fig-sub">Top-1 accuracy by the number of sentences in one sample</p>
-      <div class="legend chart-legend" id="leg-sent"></div>
-      <div class="chart-body" id="fig-sent"></div>
-      <figcaption id="cap-sent"></figcaption>
-    </figure>
-    <figure class="card chart" id="fig-people-wrap">
-      <h3 class="fig-title">What if there were more people to choose from?</h3>
-      <p class="fig-sub">Top-1 accuracy when the model picks among k people</p>
-      <div class="legend chart-legend" id="leg-people"></div>
-      <div class="chart-body" id="fig-people"></div>
-      <figcaption id="cap-people"></figcaption>
-    </figure>
-    <figure class="card chart" id="fig-conf-wrap">
-      <h3 class="fig-title">Who gets mistaken for whom?</h3>
-      <p class="fig-sub">Confusion matrix of the final model</p>
-      <div class="chart-body center" id="fig-conf"></div>
-      <figcaption id="cap-conf"></figcaption>
-    </figure>
-    <figure class="card chart" id="fig-imp-wrap">
-      <h3 class="fig-title">Which features matter most?</h3>
-      <p class="fig-sub">Permutation importance of the 12 features</p>
-      <div class="legend chart-legend" id="leg-imp"></div>
-      <div class="chart-body" id="fig-imp"></div>
-      <figcaption id="cap-imp"></figcaption>
-    </figure>
+<section class="frame sec" id="motivation" aria-labelledby="h-motivation">
+  <h2 id="h-motivation">Motivation</h2>
+  <div class="body">
+    <p>Passwords protect what you know. A phone that also recognized <em>how</em> you type could notice when someone else is using it, without asking for anything extra. Typing rhythm is well studied on desktop keyboards, but on phones the browser gives only the time between keystrokes.</p>
+    <p>Everyone makes typos, but people differ in how quickly they notice them, whether they keep typing first, and how they delete. In essays typed on computers, adding writing-process features such as pauses and backspacing to key timing already improved writer verification (Choi et al. 2021). On phones, and as explicit typo-and-fix episodes, this behavior has received less attention, and it is exactly what a timestamped log of every backspace can capture. We ask three questions:</p>
+    <ol class="rq">
+      <li><span class="id">RQ1</span><span>Can typos and corrections <em>alone</em> identify a person better than chance?</span></li>
+      <li><span class="id">RQ2</span><span>Does adding typo and correction features to rhythm features improve identification? This is our main comparison.</span></li>
+      <li><span class="id">RQ3</span><span>Does it still work on a different day, on sentences the person has never typed?</span></li>
+    </ol>
   </div>
-  <div class="results" id="results-pending">
-    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Identification accuracy by feature set</h4><p>Top-1 accuracy with 95% intervals for each feature set and model, against the random-guessing line.</p><div class="rq">RQ1 · RQ2</div></div>
-    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Does correction behavior help?</h4><p>Paired difference in accuracy: all features (C) minus rhythm only (A).</p><div class="rq">RQ2 · main comparison</div></div>
-    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Same day vs next day vs two days later</h4><p>How accuracy changes as the time between training and test grows.</p><div class="rq">RQ3</div></div>
-    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>How many sentences are enough?</h4><p>Accuracy when a sample contains 1, 3, 5 or 10 sentences.</p><div class="rq">Practical use</div></div>
-    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Who gets confused with whom</h4><p>Confusion matrix of the final model over all participants.</p><div class="rq">Per-person view</div></div>
-    <div class="pending-fig"><div class="tag">Figure · pending</div><h4>Which features matter most</h4><p>Permutation importance: how much accuracy drops when one feature is shuffled.</p><div class="rq">Why it works</div></div>
+</section>
+
+<section class="frame sec" id="data" aria-labelledby="h-data">
+  <h2 id="h-data">Data collection</h2>
+  <div class="body">
+    <p>Participants open a personal link on their own phone and copy short English sentences shown on screen. Our web app records every change to the text box with a millisecond timestamp, including every backspace. Autocorrect and predictive text are turned off, so the record reflects the person rather than the keyboard's suggestions.</p>
+    <figure>
+      <div class="days" role="img" aria-label="Three sessions: Day 1 for training, Day 2 for model selection, Day 3 for the final test, each at least 24 hours apart. Each session has 2 practice, 12 common and 12 day-specific sentences.">
+        <div class="day"><h4>Day 1</h4><div class="role">Training data</div><div class="ppl"><span data-ds-day="1">–</span> people</div><div class="blocks"><span class="b-pr"></span><span class="b-co"></span><span class="b-ro"></span></div></div>
+        <div class="gap">24 h or more</div>
+        <div class="day"><h4>Day 2</h4><div class="role">Model selection</div><div class="ppl"><span data-ds-day="2">–</span> people</div><div class="blocks"><span class="b-pr"></span><span class="b-co"></span><span class="b-ro"></span></div></div>
+        <div class="gap">24 h or more</div>
+        <div class="day"><h4>Day 3</h4><div class="role">Final test, used once</div><div class="ppl"><span data-ds-day="3">–</span> people</div><div class="blocks"><span class="b-pr"></span><span class="b-co"></span><span class="b-ro"></span></div></div>
+      </div>
+      <div class="key"><span><i style="background:var(--paper);border:1px solid var(--rule)"></i>2 practice sentences, not analyzed</span><span><i style="background:var(--key)"></i>12 common sentences, same every day</span><span><i style="background:var(--fresh)"></i>12 day-specific sentences, new each day</span></div>
+      <figcaption><b>Each participant types 26 sentences per session, on three days at least 24 hours apart.</b> The server enforces the gap. We test only on day-specific sentences, so the model is always judged on text that person has never typed before.</figcaption>
+    </figure>
+    <div class="stats four" role="group" aria-label="What was collected, before cleaning">
+      <div class="stat"><div class="v" data-ds="people_joined">–</div><div class="l">people joined</div></div>
+      <div class="stat"><div class="v" data-ds="sessions_logged">–</div><div class="l">sessions</div></div>
+      <div class="stat"><div class="v" data-ds="sentences_typed">–</div><div class="l">sentences typed</div></div>
+      <div class="stat"><div class="v" data-ds="events_logged">–</div><div class="l">raw events logged</div></div>
+    </div>
+    <p class="small muted"><span id="ds-asof"></span>People per day count valid phone sessions after cleaning. <span id="data-n"></span></p>
   </div>
+</section>
 
-  <h2>Limitations</h2>
-  <ul class="clean">
-    <li><b>Few participants.</b> Identifying one person among a few dozen is easier than among thousands, so the absolute accuracy should not be compared directly with large-scale studies.</li>
-    <li><b>Mostly iPhones.</b> Nearly all participants used iPhones, and iPhone browsers do not expose key hold times.</li>
-    <li><b>Copy typing.</b> Participants copied given sentences while seated. Free typing, walking or one-handed typing may look different.</li>
-  </ul>
+<section class="frame sec" id="preprocessing" aria-labelledby="h-prep">
+  <h2 id="h-prep">Preprocessing</h2>
+  <div class="body">
+    <p>Every cleaning rule was fixed before any model was trained and is applied the same way to every person.</p>
+    <ol class="flow" aria-label="From the raw log to clean samples">
+      <li><b data-ds="events_logged">–</b><span>raw events</span><p>Every change to the text box, with a millisecond timestamp.</p></li>
+      <li><b data-ds="keystrokes">–</b><span>keystrokes</span><p>Rebuilt from the change in the text, because phone keyboards do not report keys reliably in a browser.</p></li>
+      <li><b id="ds-kept">–</b><span>sessions kept</span><p id="ds-dropped">Empty sessions, sessions not typed on a phone and sessions with fewer than 20 valid sentences are dropped.</p></li>
+      <li><b id="ds-typos">–</b><span>typos found</span><p id="ds-typos-sub">Fixed typos and typos left in.</p></li>
+      <li><b>5 → 1</b><span>sentences per sample</span><p>Random groups of five sentences from one session.</p></li>
+    </ol>
+    <figure class="panel">
+      <div class="align" role="img" aria-label="Target: I usually drink coffee. Typed: I usaally drink cofee, with a wrong letter and a missing letter marked."><span class="lab">target</span>I usually drink coffee
+<span class="lab">typed</span>I us<mark>a</mark>ally drink co<mark>_</mark>fee</div>
+      <figcaption><b>Finding typos left in.</b> The submitted text is lined up with the target letter by letter (edit distance). Marked: a wrong letter and a missing letter. Fixed typos are found while typing instead, as described below.</figcaption>
+    </figure>
+    <ul class="plain">
+      <li><strong>Screening.</strong> A sentence counts only if the submitted text is within 30% of the target (edit distance), and a session needs at least 20 of its 24 analysis sentences. Sessions typed on a computer are excluded.</li>
+      <li><strong>Pauses.</strong> Gaps longer than 3 seconds between keystrokes are treated as interruptions and left out of the rhythm features.</li>
+      <li><strong>Fixed and unfixed typos.</strong> A fixed typo is a moment when the text departs from what the person finally submitted; its timing gives x9 to x12. A typo left in the submitted text is found by aligning it with the target and counts toward x5 only.</li>
+      <li><strong>One number per sample.</strong> Times are summarized by their median over the five sentences, so one slow moment does not dominate.</li>
+      <li><strong>Missing values.</strong> A sample with no fixed typo has no correction times; this is rare (<span id="ds-missing">about 3%</span> of samples). Those values are filled with the training median and a "missing" flag is added, then all features are standardized. Both steps are fit on training data only.</li>
+    </ul>
+  </div>
+</section>
 
-  <h2>Privacy and ethics</h2>
-  <p>Participation was anonymous: each person was given a random code, and no names or contact details were stored. Participants consented to their typing being stored for this research. We do not release raw keystroke data, and this page reports only aggregate results; the replays at the top show team members who agreed to be shown. All data will be deleted after the course.</p>
+<section class="frame sec" id="method" aria-labelledby="h-method">
+  <h2 id="h-method">Method</h2>
+  <div class="body">
+    <h3>Features</h3>
+    <p>One sentence is too short to say much, so we pool <strong>five sentences</strong> into one sample and compute 12 features in three groups.</p>
+    <div class="table-scroll">
+      <table class="features">
+        <caption class="sr-only">The 12 features in three groups</caption>
+        <thead><tr><th scope="col">Group</th><th scope="col">Features</th><th scope="col">What it captures</th></tr></thead>
+        <tbody>
+          <tr><td class="grp"><i style="background:var(--key)"></i>Rhythm</td><td>x1 median gap between keystrokes; x2 spread of gaps; x3 gap inside words; x4 gap from a space to the next word</td><td>How fast and how steadily you type</td></tr>
+          <tr><td class="grp"><i style="background:var(--bksp)"></i>Errors and deleting</td><td>x5 typos per 100 letters; x6 share of keystrokes that are deletes; x7 pause before a delete run; x8 gap between consecutive deletes</td><td>How often you slip, and how you hit backspace</td></tr>
+          <tr><td class="grp"><i style="background:var(--fresh)"></i>Correction</td><td>x9 time from typo to first delete; x10 letters typed after the typo before deleting; x11 time from typo until the wrong letters are gone; x12 share of fixed typos deleted before typing on</td><td>How you start and finish a correction</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure class="panel">
+      <div class="episode-scroll"><svg class="episode" id="episode-svg" viewBox="0 0 760 232" role="img" aria-label="An error episode: a wrong letter at 0 ms, two more letters, first backspace at 1319 ms, text correct again at 1853 ms.">
+        <text x="40" y="22">Target: <tspan class="state">I usually drink coffee before class.</tspan></text>
+        <line class="line" x1="40" y1="120" x2="720" y2="120"/>
+        <g class="ep-ev"><circle class="ev-insert" cx="40" cy="120" r="7"/><text class="state" x="40" y="96" text-anchor="middle">I us<tspan class="bad">a</tspan></text><text x="40" y="146" text-anchor="middle">0 ms</text></g>
+        <g class="ep-ev"><circle class="ev-insert" cx="205" cy="120" r="6"/><text class="state" x="205" y="96" text-anchor="middle">I us<tspan class="bad">al</tspan></text><text x="205" y="146" text-anchor="middle">500</text></g>
+        <g class="ep-ev"><circle class="ev-insert" cx="339" cy="120" r="6"/><text class="state" x="339" y="96" text-anchor="middle">I us<tspan class="bad">all</tspan></text><text x="339" y="146" text-anchor="middle">906</text></g>
+        <g class="ep-ev"><circle class="ev-delete" cx="475" cy="120" r="7"/><text class="state" x="475" y="96" text-anchor="middle">I us<tspan class="bad">al</tspan></text><text x="475" y="146" text-anchor="middle">1319</text></g>
+        <g class="ep-ev"><circle class="ev-delete" cx="568" cy="120" r="6"/><text class="state" x="568" y="96" text-anchor="middle">I us<tspan class="bad">a</tspan></text><text x="568" y="146" text-anchor="middle">1600</text></g>
+        <g class="ep-ev"><circle class="ev-delete" cx="651" cy="120" r="7"/><text class="state" x="651" y="96" text-anchor="middle">I us</text><text x="651" y="146" text-anchor="middle">1853</text></g>
+        <g class="ep-b" data-step="3"><path class="brace" d="M205 160 v6 h134 v-6"/><text class="blabel" x="272" y="182" text-anchor="middle">x10 = 2 letters after the typo</text></g>
+        <g class="ep-b" data-step="4"><path class="brace" d="M40 196 v8 h435 v-8"/><text class="blabel" x="257" y="224" text-anchor="middle">x9 = 1319 ms to first delete</text></g>
+        <g class="ep-b" data-step="6"><path class="brace" d="M40 72 v-8 h611 v8"/><text class="blabel" x="345" y="56" text-anchor="middle">x11 = 1853 ms until the wrong letters are gone</text></g>
+      </svg></div>
+      <div class="stepper">
+        <button class="btn" id="ep-play" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Play</span></button>
+        <input type="range" id="ep-range" min="0" max="6" step="1" value="6" aria-label="Step through the error episode">
+        <p class="say" id="ep-say" aria-live="polite"></p>
+      </div>
+      <figcaption><b>One error episode, at real speed.</b> The person types a wrong letter (<span class="mono">a</span> instead of <span class="mono">u</span>), keeps going for two more letters (x10), presses backspace 1.3 s after the mistake (x9), and is back on track after 1.9 s (x11). Blue dots are letters typed, orange dots are backspaces.</figcaption>
+    </figure>
 
-  <h2>Team</h2>
-  <p><b>Seojun Yang</b>, <b>Sihyun Seol</b> and <b>Jaewon Choi</b>, Department of Smart Mobility Engineering, Inha University. <span class="todo">Who did what (data collection app, feature design, modeling, analysis, slides)</span></p>
+    <h3>Models and evaluation</h3>
+    <ol class="pipe">
+      <li><h4>Five sentences</h4><p>One sample is five sentences typed by the same person in one session.</p></li>
+      <li><h4>12 features</h4><p>Rhythm, errors and correction; missing values filled and features standardized with training data only.</p></li>
+      <li><h4>Classifier</h4><p>Learns each person's pattern from labelled samples: logistic regression, RBF SVM, random forest or gradient boosting.</p></li>
+      <li><h4>Who typed it?</h4><p>A ranking of all participants. Correct if the true person is ranked first.</p></li>
+    </ol>
+    <p>We compare feature sets to isolate each signal: <strong>S</strong> speed only (x1), <strong>A</strong> rhythm (x1–x4), <strong>B</strong> typos and corrections (x5–x12), <strong>C</strong> all 12, and <strong>D</strong> rhythm and errors without the correction episodes (x1–x8), so that C − D shows what the episodes add. <strong>E</strong> adds letter-pair timings to C and is reported for completeness. Each set gets its own model and hyperparameters, searched over this grid (22 settings):</p>
+    <div class="table-scroll">
+      <table class="grid">
+        <caption class="sr-only">Classifiers and the hyperparameters searched</caption>
+        <thead><tr><th scope="col">Classifier</th><th scope="col">Decision boundary</th><th scope="col">Hyperparameters searched</th></tr></thead>
+        <tbody>
+          <tr><td>Logistic regression</td><td>Straight (linear)</td><td>C ∈ {0.1, 1, 10}</td></tr>
+          <tr><td>RBF SVM</td><td>Curved (kernel)</td><td>C ∈ {0.1, 1, 10} × gamma ∈ {0.01, 0.1, 1, 1/features}</td></tr>
+          <tr><td>Random forest</td><td>200 trees, votes averaged</td><td>max depth ∈ {4, 6, 8}</td></tr>
+          <tr><td>Gradient boosting</td><td>Trees added one by one</td><td>learning rate ∈ {0.05, 0.1} × max depth ∈ {2, 3}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The protocol keeps the test honest:</p>
+    <ul class="plain">
+      <li>Day 2 is the validation day: every model and hyperparameter choice is made there, with models trained on Day 1, by top-1 accuracy. The final model is then trained on Days 1 and 2 with those choices.</li>
+      <li>Day 3 is the held-out test, used once at the end with those choices frozen. Nothing is selected on Day 3. The model chooses only among the people who have test data, so random guessing is 1 in that number.</li>
+      <li>Training samples are random groups of five sentences (40 per session); each test session gives two samples from its new sentences. In a development run, a single random grouping put accuracy anywhere between 61% and 89%, so we train on 10 independent groupings and average the scores.</li>
+      <li>We report 95% confidence intervals from a bootstrap over participants, because the number of people is small.</li>
+    </ul>
+  </div>
+</section>
 
-  <h2>References</h2>
-  <ol class="small">
-    <li>K. S. Killourhy and R. A. Maxion. Comparing anomaly-detection algorithms for keystroke dynamics. <i>DSN</i>, 2009.</li>
-    <li>A. Acien, A. Morales, J. V. Monaco, R. Vera-Rodriguez, J. Fierrez. TypeNet: Deep learning keystroke biometrics. <i>IEEE Transactions on Biometrics, Behavior, and Identity Science</i>, 2022.</li>
-    <li>G. Stragapede et al. TypeFormer: Transformers for mobile keystroke biometrics. <span class="todo">check venue and year</span></li>
-    <li>Choi et al. 2021. <span class="todo">full citation</span></li>
-  </ol>
+<section class="frame sec" id="try" aria-labelledby="h-try">
+  <h2 id="h-try">Try it yourself</h2>
+  <div class="body">
+    <p>Type the sentences below, on your phone or a keyboard. We draw your keystrokes and compute the same 12 features the model uses, then show where you sit among our participants. Make a typo now and then and fix it: that is half of the signal.</p>
+    <div class="try">
+      <div class="try-top"><span id="try-count"></span><span>Paste is turned off</span></div>
+      <p class="try-prompt" id="try-prompt"></p>
+      <label class="sr-only" for="try-input">Type the sentence shown above</label>
+      <input type="text" id="try-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="Start typing here">
+      <div class="typed" id="try-typed" aria-hidden="true"></div>
+      <svg class="timeline" id="try-strip" aria-hidden="true"></svg>
+      <p class="try-live" id="try-live"></p>
+      <div class="try-actions">
+        <button class="btn primary" id="try-next" type="button" disabled>Done, next sentence</button>
+        <button class="btn" id="try-reset" type="button">Start over</button>
+      </div>
+      <p class="sr-only" id="try-status" role="status"></p>
+      <p class="privacy">What you type stays in this browser tab. It is not sent anywhere and not saved.</p>
+    </div>
+    <div id="try-out" hidden>
+      <h3>Your typing, in 12 numbers</h3>
+      <div class="legend" id="try-legend"><span><i class="k-you"></i>You</span><span><i class="k-band"></i>Middle half of participants</span><span><i class="k-band outer"></i>Middle 80%</span><span><i class="k-typ"></i>Typists A and B</span></div>
+      <div class="table-scroll"><table><caption class="sr-only">Your 12 features compared with participants</caption><tbody id="try-table"></tbody></table></div>
+      <p class="small muted" id="try-note"></p>
+    </div>
+  </div>
+</section>
+
+<section class="frame sec" id="results" aria-labelledby="h-results">
+  <h2 id="h-results">Results</h2>
+  <div class="body">
+    <p class="notice" id="results-banner" role="status">Data collection is ongoing. Results will be filled in after the final Day 3 evaluation.</p>
+    <div class="stats">
+      <div class="stat pending"><div class="v" id="stat-n">–</div><div class="l">participants in the test</div></div>
+      <div class="stat pending"><div class="v" id="stat-chance">–</div><div class="l">accuracy of random guessing (1 / participants)</div></div>
+      <div class="stat pending"><div class="v" id="stat-top1">–</div><div class="l" id="stat-top1-lab">top-1 accuracy on Day 3, sentences never typed before</div></div>
+    </div>
+    <p class="small muted" id="stat-note"></p>
+
+    <div id="results-live" hidden>
+      <p class="small muted" id="results-intro"></p>
+      <h3>Accuracy by feature set</h3>
+      <div class="table-scroll" id="tbl-main"></div>
+      <p class="small muted">Each set uses the model family that scored best on Day 2. Under each top-1 value: the 95% interval from resampling participants, then the exact binomial 95% interval over test samples. Top-3: the true person is among the three highest-ranked. EER: equal error rate when checking a claimed identity, lower is better.</p>
+
+      <figure class="chart">
+        <h3>How often does the model name the right person?</h3>
+        <p class="fig-sub">Top-1 accuracy for each feature set. <span class="rq-tag">RQ1, RQ2</span></p>
+        <div class="legend chart-legend" id="leg-acc"></div>
+        <div class="chart-body" id="fig-acc"></div>
+        <figcaption id="cap-acc"></figcaption>
+        <details class="tbl"><summary>All models, all feature sets</summary><div class="table-scroll" id="tbl-acc"></div><p class="small muted">Highlighted: the model family chosen on Day 2, which is the one reported above. Ranges are 95% intervals.</p></details>
+      </figure>
+      <figure class="chart" id="fig-diff-wrap">
+        <h3>Do typos and corrections add to rhythm?</h3>
+        <p class="fig-sub">Accuracy of set C (all 12) minus set A (rhythm only), on the same test samples. <span class="rq-tag">RQ2, main comparison</span></p>
+        <div class="chart-body" id="fig-diff"></div>
+        <figcaption id="cap-diff"></figcaption>
+      </figure>
+      <figure class="chart">
+        <h3>Does it still work on another day?</h3>
+        <p class="fig-sub">Top-1 accuracy as the gap between training and test grows. <span class="rq-tag">RQ3</span></p>
+        <div class="legend chart-legend" id="leg-time"></div>
+        <div class="chart-body" id="fig-time"></div>
+        <figcaption id="cap-time"><b>Same day:</b> trained on Day 1's common sentences, tested on Day 1's new ones (optimistic). <b>Next day:</b> trained on Day 1, tested on Day 2, where settings were chosen. <b>Two days later:</b> trained on Days 1 and 2, tested on Day 3. Bars are 95% intervals.</figcaption>
+      </figure>
+      <figure class="chart" id="fig-sent-wrap">
+        <h3>How much typing is enough?</h3>
+        <p class="fig-sub">Top-1 accuracy by the number of sentences in one sample.</p>
+        <div class="legend chart-legend" id="leg-sent"></div>
+        <div class="chart-body" id="fig-sent"></div>
+        <figcaption id="cap-sent"></figcaption>
+      </figure>
+      <figure class="chart" id="fig-people-wrap">
+        <h3>What if there were more people to choose from?</h3>
+        <p class="fig-sub">Top-1 accuracy when the model picks among k people.</p>
+        <div class="legend chart-legend" id="leg-people"></div>
+        <div class="chart-body" id="fig-people"></div>
+        <figcaption id="cap-people"></figcaption>
+      </figure>
+      <figure class="chart" id="fig-map-wrap">
+        <h3>Does each person have a typing signature?</h3>
+        <p class="fig-sub">Every five-sentence sample, placed by its 12 features. Hover or tap a dot to light up that person.</p>
+        <div class="legend chart-legend" id="leg-map"></div>
+        <div class="chart-body" id="fig-map"></div>
+        <figcaption id="cap-map"></figcaption>
+      </figure>
+      <figure class="chart" id="fig-conf-wrap">
+        <h3>Who gets mistaken for whom?</h3>
+        <p class="fig-sub">Confusion matrix of the final model.</p>
+        <div class="chart-body center" id="fig-conf"></div>
+        <figcaption id="cap-conf"></figcaption>
+      </figure>
+      <figure class="chart" id="fig-imp-wrap">
+        <h3>Which features matter most?</h3>
+        <p class="fig-sub">Permutation importance of the 12 features.</p>
+        <div class="legend chart-legend" id="leg-imp"></div>
+        <div class="chart-body" id="fig-imp"></div>
+        <figcaption id="cap-imp"></figcaption>
+      </figure>
+    </div>
+
+    <div class="explore" id="explore" role="region" aria-labelledby="h-explore" hidden>
+      <h3 id="h-explore">Exploratory: other models on Day 1 and Day 2 (all 12 features)</h3>
+      <p>Not part of the main result, and computed without Day 3. All four course models use one fixed default setting here, so nothing is chosen on these numbers and they differ from the Day-2-selected values above. We add two more models: a <strong>soft vote</strong> that averages the four models' probabilities, and a <strong>per-person Gaussian</strong> (from the EM and GMM lecture) that assigns a sample to the person whose fitted Gaussian makes it most likely.</p>
+      <div class="table-scroll" id="tbl-explore"></div>
+      <p class="small muted" id="explore-note"></p>
+    </div>
+
+    <div class="pending-grid" id="results-pending">
+      <div class="pending-fig"><h4>Accuracy by feature set</h4><p>Table and chart: top-1 accuracy with 95% intervals for each feature set, against random guessing.</p><span class="rq-tag">RQ1, RQ2</span></div>
+      <div class="pending-fig"><h4>Does correction behavior help?</h4><p>Paired difference in accuracy: all features (C) minus rhythm only (A).</p><span class="rq-tag">RQ2, main comparison</span></div>
+      <div class="pending-fig"><h4>Same day, next day, two days later</h4><p>How accuracy changes as the time between training and test grows.</p><span class="rq-tag">RQ3</span></div>
+      <div class="pending-fig"><h4>How much typing is enough?</h4><p>Accuracy when a sample contains 1, 3, 5 or 10 sentences.</p><span class="rq-tag">Practical use</span></div>
+      <div class="pending-fig"><h4>Does each person have a typing signature?</h4><p>Every sample placed by its 12 features; samples from the same person should sit together.</p><span class="rq-tag">Per-person view</span></div>
+      <div class="pending-fig"><h4>Who gets mistaken for whom?</h4><p>Confusion matrix of the final model over all participants.</p><span class="rq-tag">Per-person view</span></div>
+      <div class="pending-fig"><h4>Which features matter most?</h4><p>How much accuracy drops when one feature is shuffled.</p><span class="rq-tag">Why it works</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="frame sec" id="analysis" aria-labelledby="h-analysis">
+  <h2 id="h-analysis">Analysis and limitations</h2>
+  <div class="body">
+    <h3>What the results say</h3>
+    <ul class="plain" id="analysis-list"><li class="muted">Filled in from the final evaluation.</li></ul>
+    <h3>Limitations</h3>
+    <ul class="plain">
+      <li><strong>Few participants.</strong> Picking one person out of <span id="lim-n">about ten</span> is far easier than out of thousands, so the accuracy should not be compared directly with large studies. The chart of accuracy against the number of people shows how it changes with group size, but only up to 7.</li>
+      <li><strong id="lim-phone-h">Own phones.</strong> <span id="lim-phone">Everyone typed on their own phone</span>, so differences between devices may partly help identification, and phone browsers do not report how long a key is held. Android keyboards may behave differently.</li>
+      <li><strong>Copy typing.</strong> Participants copied given sentences while seated. Free typing, walking or one-handed typing may look different.</li>
+      <li><strong>Small differences are hard to confirm.</strong> With this many people, a gain of a few points between feature sets has a wide interval. We report the estimate and its interval rather than claim a difference.</li>
+    </ul>
+    <h3>Privacy and ethics</h3>
+    <p>Participation was anonymous: each person received a random code, and no names or contact details were stored with the typing data. Participants consented to their typing being stored for this research. We do not release raw keystroke data. The results are aggregates, with two exceptions: the replay at the top shows team members who agreed to be shown, and in the feature map each dot is one anonymous sample, reduced to 12 numbers and then to two, with participants numbered in random order. Nothing typed into the demo on this page is sent or stored. All data will be deleted after the course.</p>
+  </div>
+</section>
+
+<section class="frame sec" id="conclusion" aria-labelledby="h-conclusion">
+  <h2 id="h-conclusion">Conclusion</h2>
+  <div class="body">
+    <p>We built a phone typing study that records every keystroke and backspace, and evaluated person identification honestly: models chosen on one day, tested once on a later day, on sentences never typed before.</p>
+    <p id="concl-result" class="muted">The conclusion will be completed after the final Day 3 evaluation.</p>
+  </div>
+</section>
+
+<section class="frame sec" id="team" aria-labelledby="h-team">
+  <h2 id="h-team">Team and references</h2>
+  <div class="body">
+    <p><strong>Seojun Yang</strong>, <strong>Sihyun Seol</strong> and <strong>Jaewon Choi</strong>, Department of Smart Mobility Engineering, Inha University. <span class="todo">Who did what (data collection app, feature design, modeling, analysis, slides)</span></p>
+    <p>We thank everyone who typed for this study on three separate days.</p>
+    <ol class="refs">
+      <li>K. S. Killourhy and R. A. Maxion. Comparing anomaly-detection algorithms for keystroke dynamics. <i>DSN</i>, 2009.</li>
+      <li>A. Acien, A. Morales, J. V. Monaco, R. Vera-Rodriguez, J. Fierrez. TypeNet: Deep learning keystroke biometrics. <i>IEEE Transactions on Biometrics, Behavior, and Identity Science</i>, 2022.</li>
+      <li>D. Buschek, A. De Luca, F. Alt. Improving accuracy, applicability and usability of keystroke biometrics on mobile touchscreen devices. <i>CHI</i>, 2015.</li>
+      <li>G. Stragapede, P. Delgado-Santos, R. Tolosana, R. Vera-Rodriguez, R. Guest, A. Morales. TypeFormer: Transformers for mobile keystroke biometrics. <i>Neural Computing and Applications</i>, 2024.</li>
+      <li>I. Choi, J. Hao, P. Deane, M. Zhang. Benchmark keystroke biometrics accuracy from high-stakes writing tasks. <i>ETS Research Report</i> RR-21-15, 2021. <a href="https://doi.org/10.1002/ets2.12326">doi:10.1002/ets2.12326</a></li>
+    </ol>
+  </div>
+</section>
+
+<section class="frame sec" id="bibtex" aria-labelledby="h-bibtex">
+  <h2 id="h-bibtex">BibTeX</h2>
+  <div class="body bib">
+<pre id="bib-text">@misc{yang2026typingfingerprints,
+  title  = {Typing Fingerprints: Can Your Phone Tell It's You
+            From How You Type?},
+  author = {Yang, Seojun and Seol, Sihyun and Choi, Jaewon},
+  year   = {2026},
+  note   = {SME3006 Machine Learning course project,
+            Inha University},
+  url    = {https://chlwodnjs33.github.io/typing-fingerprint/}
+}</pre>
+    <button class="btn" id="bib-copy" type="button">Copy</button>
+    <span class="sr-only" id="bib-status" role="status"></span>
+  </div>
 </section>
 </main>
 
-<footer class="wrap">SME3006 Machine Learning · Fall 2026 · Inha University</footer>
+<footer class="frame">
+  <p>SME3006 Machine Learning, fall 2026, Inha University. Source code and analysis on <a href="https://github.com/chlwodnjs33/typing-fingerprint">GitHub</a>.</p>
+</footer>
 
-<div class="tooltip" id="tip"></div>
+<div class="tooltip" id="tip" aria-hidden="true"></div>
 <script src="data/replay.js"></script>
 <script src="data/results.js"></script>
+<script src="data/typing-stats.js"></script>
+<script src="data/exploratory.js"></script>
+<script src="data/dataset.js"></script>
+<script src="data/secondary.js"></script>
+<script src="assets/interactive.js"></script>
 <script>
+/* BibTeX copy */
 (function () {
-  const data = window.REPLAY;
-  const rowsEl = document.getElementById('replay-rows');
-  const tip = document.getElementById('tip');
-  if (!data || !data.rows.length) { document.getElementById('replay').hidden = true; return; }
-  const target = data.sentence;
-  document.getElementById('replay-prompt').textContent = '“' + target + '”';
-  const maxT = Math.max(...data.rows.map(r => r.frames[r.frames.length - 1].t));
-  const H = 46, PAD = 8;
-  let W = 1000;
-  const X = t => PAD + (W - 2 * PAD) * t / maxT;
-  const NS = 'http://www.w3.org/2000/svg';
-  const el = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
-
-  function correctPrefix(text) { let i = 0; while (i < text.length && i < target.length && text[i] === target[i]) i++; return i; }
-  function renderText(node, text, done) {
-    const k = correctPrefix(text);
-    node.innerHTML = '';
-    node.append(document.createTextNode(text.slice(0, k)));
-    if (k < text.length) { const s = document.createElement('span'); s.className = 'bad'; s.textContent = text.slice(k); node.append(s); }
-    if (!done) { const c = document.createElement('span'); c.className = 'caret'; node.append(c); }
-  }
-
-  function buildTimeline(v) {
-    const { row, svg } = v;
-    svg.innerHTML = '';
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.append(el('line', { class: 'axis', x1: PAD, x2: W - PAD, y1: 16, y2: 16 }));
-    const step = W < 500 ? 10 : 5;
-    for (let s = 0; s * 1000 <= maxT; s += step) {
-      const t = el('text', { class: 'tick', x: X(s * 1000), y: 42, 'text-anchor': s ? 'middle' : 'start' }); t.textContent = s + ' s'; svg.append(t);
+  const btn = document.getElementById('bib-copy'), status = document.getElementById('bib-status');
+  btn.addEventListener('click', async () => {
+    const text = document.getElementById('bib-text').textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) {
+      const r = document.createRange(); r.selectNodeContents(document.getElementById('bib-text'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy');
     }
-    v.dots = row.frames.map((f, i) => {
-      const c = el('circle', { cx: X(f.t), cy: 16, r: f.kind === 'delete' ? 5 : 3.5, class: 'dot-' + f.kind });
-      svg.append(c);
-      const hit = el('rect', { class: 'hit', x: X(f.t) - 5, y: 2, width: 10, height: 28 });
-      hit.addEventListener('mousemove', e => {
-        const gap = i ? f.t - row.frames[i - 1].t : null;
-        const ch = f.text.slice(-1);
-        const what = f.kind === 'delete' ? 'Backspace' : `Typed “${ch === ' ' ? 'space' : ch}”`;
-        tip.textContent = `${what} · ${(f.t / 1000).toFixed(2)} s` + (gap !== null ? ` · ${gap} ms after previous` : '');
-        tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY - 34) + 'px'; tip.style.opacity = 1;
-      });
-      hit.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
-      svg.append(hit);
-      return c;
-    });
-    v.head = el('line', { class: 'playhead', x1: PAD, x2: PAD, y1: 4, y2: 28 }); svg.append(v.head);
-  }
-
-  const views = data.rows.map(row => {
-    const wrap = document.createElement('div'); wrap.className = 'row';
-    const deletes = row.frames.filter(f => f.kind === 'delete').length;
-    const total = row.frames[row.frames.length - 1].t / 1000;
-    wrap.innerHTML = `<div class="row-label"><span><b>${row.typist}</b> · Day ${row.day}</span><span>${total.toFixed(1)} s · ${deletes} backspace${deletes === 1 ? '' : 's'}</span></div>`;
-    const typed = document.createElement('div'); typed.className = 'typed'; wrap.append(typed);
-    const svg = el('svg', { class: 'timeline', role: 'img', 'aria-label': `Keystroke timeline: ${row.frames.length} keystrokes over ${total.toFixed(1)} seconds, ${deletes} backspaces` });
-    wrap.append(svg); rowsEl.append(wrap);
-    return { row, typed, svg, dots: [], head: null };
+    btn.textContent = 'Copied'; status.textContent = 'BibTeX copied to the clipboard.';
+    setTimeout(() => { btn.textContent = 'Copy'; status.textContent = ''; }, 2000);
   });
-  let current = 0;
-  function layout() { W = Math.max(280, Math.round(rowsEl.clientWidth)); views.forEach(buildTimeline); draw(current); }
-
-  const clock = document.getElementById('replay-clock');
-  let start = null, raf = null;
-  function draw(t) {
-    current = t;
-    for (const v of views) {
-      let idx = -1;
-      v.row.frames.forEach((f, i) => { if (f.t <= t) idx = i; v.dots[i].classList.toggle('future', f.t > t); });
-      const last = v.row.frames[v.row.frames.length - 1].t;
-      renderText(v.typed, idx >= 0 ? v.row.frames[idx].text : '', t >= last);
-      const x = X(Math.min(t, last)); v.head.setAttribute('x1', x); v.head.setAttribute('x2', x);
-      v.head.style.opacity = t >= last ? 0 : 1;
-    }
-    clock.textContent = (Math.min(t, maxT) / 1000).toFixed(1) + ' s';
-  }
-  function frame(now) { const t = now - start; draw(t); if (t < maxT) raf = requestAnimationFrame(frame); }
-  function play() { cancelAnimationFrame(raf); start = performance.now(); raf = requestAnimationFrame(frame); }
-  document.getElementById('replay-btn').addEventListener('click', play);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  current = reduce ? maxT : 0;
-  layout();
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 100); });
-  if (!reduce && 'IntersectionObserver' in window) {
-    let played = false;
-    new IntersectionObserver(es => { if (!played && es[0].isIntersecting) { played = true; play(); } }, { threshold: 0.5 }).observe(rowsEl);
-  } else { draw(maxT); }
 })();
 </script>
 <script src="assets/charts.js"></script>

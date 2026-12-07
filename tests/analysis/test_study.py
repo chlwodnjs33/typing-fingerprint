@@ -32,7 +32,8 @@ def trial(prompt, texts, start=0, step=100):
 
 def test_milestone_slide_example_error_episode():
     # Slide 6: "I usa" (0 ms) -> "I usall" (906) -> first delete "I usal" (1319) -> back to "I us" (1853)
-    record = trial(PROMPT, [(-300, "I"), (-200, "I "), (-150, "I u"), (-100, "I us"), (0, "I usa"), (500, "I usal"),
+    # The prompt is cut to what was typed, so the unfinished rest is not a left-in error.
+    record = trial("I usu", [(-300, "I"), (-200, "I "), (-150, "I u"), (-100, "I us"), (0, "I usa"), (500, "I usal"),
                             (906, "I usall"), (1319, "I usal"), (1600, "I usa"), (1853, "I us"), (2100, "I usu")])
     episodes, inserts = error_episodes(record)
     assert len(episodes) == 1 and inserts == 8
@@ -54,6 +55,21 @@ def test_uncorrected_error_counts_but_has_no_timing_and_correct_deletes_are_not_
     g = milestone_features([trial("abc", ["a", "ab", "a", "ab", "abc"])])
     assert g["x5_errors_per_100"] == 0 and g["x6_delete_ratio"] == pytest.approx(1 / 5)
     assert math.isnan(g["x9_error_to_delete_ms"])
+
+
+def test_left_in_typo_does_not_swallow_a_later_fixed_typo():
+    # "b" -> "x" is never fixed; later "dq" -> "d" -> "def" is a separate typo fixed at once.
+    texts = ["a", "ax", "axc", "axc ", "axc d", (900, "axc dq"), (1300, "axc d"), (1400, "axc de"), (1500, "axc def")]
+    f = milestone_features([trial("abc def", texts)])
+    assert f["x5_errors_per_100"] == pytest.approx(100 * 2 / 8)  # 1 timed + 1 left in, 8 insertions
+    assert f["x9_error_to_delete_ms"] == 400 and f["x10_extra_before_delete"] == 0 and f["x12_immediate_delete"] == 1
+
+
+def test_lowercase_start_is_not_an_open_episode():
+    texts = ["i", "i ", "i u", "i ux", "i u", "i us"]
+    episodes, _ = error_episodes(trial("I us", texts))
+    assert len(episodes) == 1 and episodes[0].first_delete is not None and episodes[0].recovery is not None
+    assert milestone_features([trial("I us", texts)])["x5_errors_per_100"] == pytest.approx(100 / 5)
 
 
 def records(separability, n=8, days=(1, 2, 3)):
@@ -132,5 +148,8 @@ def test_page_results_curves_and_synthetic_never_published(tmp_path):
     assert full["people"] == 4 and full["top1"] == pytest.approx(page["sets"]["C"]["top1"], abs=1e-4)
     assert [p["sentences"] for p in page["curves"]["sentences"]["C"]] == [1, 3, 5, 10]
     assert len(page["confusion"]["matrix"]) == 4 and len(page["importance"]["features"]) == 12
+    fm = page["feature_map"]
+    assert fm["n_people"] == 4 and sorted({p[2] for p in fm["points"]}) == [1, 2, 3, 4]
+    assert all(len(p) == 4 for p in fm["points"]) and len(fm["explained"]) == 2
     assert write(page, tmp_path).name == "results-synthetic.js"
     assert write({**page, "status": "final"}, tmp_path).name == "results.js"

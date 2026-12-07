@@ -201,7 +201,8 @@ MODELS = ("speed_only", "manhattan", "logreg", "rf", "fixed_text", "combined")
 
 def equal_error_rate(genuine, impostor) -> float:
     labels = np.r_[np.ones(len(genuine)), np.zeros(len(impostor))]
-    fpr, tpr, _ = roc_curve(labels, np.r_[genuine, impostor])
+    # keep every threshold: the default drops ROC points and can skip the one nearest the EER
+    fpr, tpr, _ = roc_curve(labels, np.r_[genuine, impostor], drop_intermediate=False)
     fnr = 1 - tpr
     i = int(np.argmin(np.abs(fnr - fpr)))
     return float((fpr[i] + fnr[i]) / 2)

@@ -4,7 +4,10 @@ Called from study.py with --page. Real data goes to site/data/results.js (commit
 published). Synthetic data goes to site/data/results-synthetic.js, which is git-ignored and
 only loaded by a local preview of the page, so synthetic numbers never reach the public site.
 
-Everything here is aggregate. Participants are shown as anonymous numbers (#1, #2, ...).
+Participants are shown as anonymous numbers (#1, #2, ...) in an order unrelated to their
+participant IDs. The feature map is the one per-sample view: each point is a 5-sentence sample
+projected to two dimensions (PCA, no labels used), never raw keystrokes; only PUBLIC_OK
+team members are named.
 """
 from __future__ import annotations
 
@@ -13,10 +16,15 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
+from sklearn.decomposition import PCA
+from sklearn.impute import SimpleImputer
 from sklearn.inspection import permutation_importance
+from sklearn.preprocessing import StandardScaler
 
-from milestone import CORRECTION, ERROR, RHYTHM, set_columns
-from study import FAMILY_LABELS, chosen, fit_scores, sentence_curve, user_curve
+from milestone import CORRECTION, ERROR, MILESTONE, RHYTHM, milestone_features, set_columns
+from site_data import PUBLIC_OK
+from study import FAMILY_LABELS, chosen, fit_scores, sentence_curve, test_bundles, user_curve
+from exploratory import exact_ci
 
 SITE_DATA = Path(__file__).resolve().parents[1] / "site" / "data"
 SET_EN = {
@@ -38,11 +46,12 @@ FEATURE_EN = {
     "x8_delete_gap_ms": "gap between deletes",
     "x9_error_to_delete_ms": "typo → first delete",
     "x10_extra_before_delete": "letters typed after a typo",
-    "x11_error_to_recovery_ms": "typo → text correct again",
+    "x11_error_to_recovery_ms": "typo → wrong letters gone",
     "x12_immediate_delete": "typos deleted immediately",
 }
 GROUP = {**{n: "rhythm" for n in RHYTHM}, **{n: "errors" for n in ERROR}, **{n: "correction" for n in CORRECTION}}
-SPLIT_EN = {"same_day": "Same day", "dev": "Next day (Day 2)", "cross_day": "Two days later (Day 3)"}
+# Day 2 is where settings were chosen, so its accuracy is the best of a search on that same day (optimistic).
+SPLIT_EN = {"same_day": "Same day", "dev": "Next day (Day 2, settings chosen here)", "cross_day": "Two days later (Day 3)"}
 MAIN_ORDER = ("cross_day", "dev", "same_day")
 
 
@@ -72,6 +81,8 @@ def build(result: dict, synthetic: bool, curves=True, seed=0) -> dict:
         sets[s] = {"label": label, "columns": cols, "n_features": main["n_features"][s], "family": family,
                    "family_label": FAMILY_LABELS[family], **_cell(row[family]),
                    "all": {f: _cell(v) for f, v in row.items()}}
+        n_test = main["n_test_bundles"]  # exact (Clopper-Pearson) interval over test samples, next to the bootstrap one
+        sets[s]["exact_ci"] = exact_ci(int(round(row[family]["top1"] * n_test)), n_test)
 
     comparisons = [{"a": c["a"], "b": c["b"], "family_a": c["family_a"], "family_b": c["family_b"],
                     "selected": c["selected"], "diff": _round(c["diff"]),
@@ -114,10 +125,35 @@ def build(result: dict, synthetic: bool, curves=True, seed=0) -> dict:
             page["curves"] = {
                 "sentences": sentence_curve(main_split(result, name), main, ("A", "C"),
                                             per_session=result["train_bundles"],
-                                            test_blocks=tuple(result["test_blocks"]), seed=seed),
+                                            test_blocks=tuple(result["test_blocks"]), seed=seed,
+                                            draws=result.get("draws", 1)),
                 "people": user_curve(prep, main, "C", seed=seed),
             }
+            page["feature_map"] = feature_map(prep.split, result["bundle"], seed)
     return page
+
+
+def feature_map(split, bundle: int, seed=0) -> dict:
+    """Every non-overlapping 5-sentence sample of every session in the split, in 2-D.
+
+    PCA on the standardized 12 features, fitted without person labels, so any grouping by
+    person is there in the features themselves, not learned by a classifier.
+    """
+    sessions = split.train + [s for s in split.test if s not in split.train]
+    bundles = test_bundles(sessions, bundle, blocks=("common", "rotating", "legacy"))
+    if len(bundles) < 3:
+        return None
+    X = np.array([[milestone_features(b.trials)[n] for n in MILESTONE] for b in bundles], dtype=float)
+    X = StandardScaler().fit_transform(SimpleImputer(strategy="median").fit_transform(X))
+    pca = PCA(n_components=2, random_state=seed).fit(X)
+    xy = pca.transform(X)
+    people = sorted({b.participant for b in bundles})
+    order = np.random.default_rng(seed + 7).permutation(len(people))  # anonymous numbers unrelated to IDs
+    number = {p: int(order[i]) + 1 for i, p in enumerate(people)}
+    return {"explained": [_round(v, 3) for v in pca.explained_variance_ratio_],
+            "n_people": len(people),
+            "named": {str(number[p]): PUBLIC_OK[p] for p in people if p in PUBLIC_OK},
+            "points": [[_round(x, 3), _round(y, 3), number[b.participant], b.day] for b, (x, y) in zip(bundles, xy)]}
 
 
 def main_split(result: dict, name: str):

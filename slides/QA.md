@@ -44,8 +44,7 @@ Continuous checking that the person using a phone is still its owner, without as
 More people and Android phones, autocorrect on as a second condition, free typing, and a test of whether someone can imitate another person's rhythm.
 
 **13. Keystroke biometrics is old. What is new here?**
-Prior work uses key hold time on keyboards (Killourhy & Maxion 2009), touch position in phone apps (Buschek et al. 2015), or deep models trained on thousands of users (TypeNet, TypeFormer). The closest study is Choi et al. 2021: in computer essays from 3,110 test takers, adding writing-process features (pauses, backspacing, bursts) to key-pair timing lowered the equal error rate from 12.7% to 4.7%. We test the same idea in a different setting: a phone browser, short copied sentences, picking one person out of a group, and typo episodes measured directly (time to first delete, letters typed past the typo, time until fixed). We test on a later day and unseen sentences. We do not claim to be the first to use backspace features.
-> ⚠ 발표 전 확인: Choi et al. 2021의 숫자(3,110명, 12.7% → 4.7%, 상관 약 0.89)를 논문 원문과 대조하세요. 확인이 안 되면 숫자 없이 "writing-process features lowered the error rate"로만 말합니다.
+Prior work uses key hold time on keyboards (Killourhy & Maxion 2009), touch position in phone apps (Buschek et al. 2015), or deep models trained on thousands of users (TypeNet, TypeFormer). The closest study is Choi et al. 2021 (ETS): typing logs from essays by 3,110 people who took a writing test twice, asking whether two essays came from the same person. With gradient boosting, key-pair timing alone gave an equal error rate of 12.7%; writing-process features (pauses, backspacing, editing, bursts) alone gave 6.5%; together, 4.7%. We test the same idea in a different setting: a phone browser, short copied sentences, picking one person out of a group, and typo episodes measured directly (time to first delete, letters typed past the typo, time until fixed). We test on a later day and unseen sentences. We do not claim to be the first to use backspace features.
 
 **14. Could the model be recognizing the phone, not the person?**
 Partly, yes. Everyone typed on their own iPhone, so screen size, keyboard settings or event timing may differ by device and help identification. No device information goes into the features, but indirect effects can remain. A same-phone test is future work; we list this on the limitations slide.
@@ -54,7 +53,7 @@ Partly, yes. Everyone typed on their own iPhone, so screen size, keyboard settin
 Then correction times do not exist. With five sentences per sample this is rare: about 3% (2.9%) of samples have no fixed typo. Those values are filled with the training median and a "missing" flag is added, so the model knows the value was absent. A real zero, such as zero typos per 100 letters, stays zero. Filling and scaling use training data only.
 
 **16. Is correction behavior stable enough to be personal?**
-Partly. Choi et al. 2021 found that rare edits, such as cutting text or jumping elsewhere, were not stable across two essays, but the timing of the first backspace in a run was (correlation about 0.89). Our x7, the pause before a delete run, is close to that feature. RQ1 tests this directly: set B, errors and correction only (x5–x12), against chance. It reached 57% against 14%.
+Partly. Choi et al. 2021 found that editing events such as cutting text or jumping elsewhere had trivial correlations across a person's two essays, because people rarely make them and not the same way each time, but the speed of the first backspace in a run was very stable (correlation 0.89–0.90). Our x7, the pause before a delete run, is close to that feature. RQ1 tests this directly: set B, errors and correction only (x5–x12), against chance. It reached 57% against 14%.
 
 **17. Day 3 (86%) is higher than Day 2 (75%) and the same day (79%). Shouldn't a later day be harder?**
 The three bars are not the same race. Day 3 trains on two days, so the model has already seen how each person varies from day to day, and it picks among 7 people instead of 10 or 17. Chance is different too: 14%, 10% and 6%. With 14 test samples, one sample is 7 points, so 86% and 75% are within noise of each other. What we can say is that, with two days of training, accuracy does not fall on a later day. The planned secondary check supports this reading: trained on Day 1 only, Day 3 gives 64% (95%: 36–86%), lower than with two days.
@@ -125,15 +124,11 @@ There is one main comparison, C − A, fixed in the plan before the run. Everyth
 Before typing, each person saw a consent screen and had to tick it: what is recorded (the text, the editing process, timing and device information), that typing habits can identify a person, a deletion date, and a contact for questions or withdrawal; joining is voluntary and can stop at any time. People use an anonymous code; we do not store names. Only the team sees raw keystrokes, the page and slides show aggregates only, and the data is deleted after the course.
 
 **38. Your milestone planned more people and sentences. What happened?**
-We planned 30 people and 40 sentences per session. 23 people joined, 7 completed all three days, and a session became 26 sentences.
-> TODO(팀): 줄어든 이유를 한 문장으로 채우세요. 예: 3일 연속 참여 이탈, 세션 길이 단축 결정 이유 등. 사실만 적습니다.
-What it means: fewer people make the task easier and the intervals wider, which is why we lead with chance levels and intervals.
+Two things. First, collection was harder than planned: each person had to come back on three separate days, at least 24 hours apart, and many did not come back or started too late to reach Day 3 before our cutoff. We also cut a session from 40 to 26 sentences so it stays a few minutes long on a phone. Second, cleaning removed a lot: 23 people joined, but only 17 had a usable Day 1: we dropped 6 of the 40 sessions as empty, not typed on a phone, or incomplete, and in the end 10 had Day 2 and 7 had all three days. We chose strict cleaning over more data.
+What it means: fewer people make the task easier and the intervals wider, which is why we always show chance levels and intervals.
 
 **39. Slide 2 looks cherry-picked.**
 It is one example, chosen to explain the idea, not as evidence. It even shows that Typist A's day 3 match is lower (0.24). The evidence is the 14 held-out test samples on slide 10.
 
 **40. Which course methods did you use?**
 Logistic regression, RBF-kernel SVM, random forest and gradient boosting as classifiers; standardization and median imputation in preprocessing; validation-set model selection; bootstrap intervals; permutation importance. On the project page, PCA draws the feature map, and a per-person Gaussian from the EM/GMM lecture is an exploratory model.
-
-**41. Who did what?**
-> TODO(팀): 각자 맡은 일을 한 줄씩 채우세요 (예: 앱·서버, 데이터 수집·참가자 관리, 전처리·특징, 모델·평가, 페이지, 발표 자료).

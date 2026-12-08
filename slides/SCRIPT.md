@@ -3,11 +3,11 @@
 슬라이드 노트의 영어 대본과 한국어 해석입니다. 발표에서는 **영어만** 읽습니다.
 한국어는 뜻을 이해하고 외우기 위한 것입니다.
 
-- 전체 785단어입니다. 분당 약 100단어로 읽으면 7분 40초 안팎이라 8분 안에 들어갑니다. 너무 느리게 읽지 않도록 연습하세요.
+- 전체 786단어입니다. 분당 약 100단어로 읽으면 7분 40초 안팎이라 8분 안에 들어갑니다. 너무 느리게 읽지 않도록 연습하세요.
 - 괄호 안 시간은 장별 목표입니다. 합계는 7분 40초입니다.
 - **굵은 글씨**는 힘주어 읽을 단어입니다.
 - 숫자는 모두 최종 결과입니다(12/7 23:29 최종 평가 1회, 3일차 7명). 영어 문장은 슬라이드 노트와 똑같습니다.
-- 3명이 나눈다면 1–4장(232단어, 약 2분 15초), 5–9장(266단어, 약 2분 30초), 10–14장(287단어, 약 2분 55초)이 비슷한 분량입니다.
+- 3명이 나눈다면 1–4장(232단어, 약 2분 15초), 5–9장(266단어, 약 2분 30초), 10–14장(288단어, 약 2분 55초)이 비슷한 분량입니다.
   1–4장은 문제와 데이터 수집, 5–9장은 전처리와 방법, 10–14장은 결과입니다.
 
 **읽는 법**
@@ -85,7 +85,7 @@
 
 분류기는 이름표가 붙은 표본에서 사람마다의 패턴을 배우고, 새 표본을 누가 쳤는지 맞힙니다. 데이터가 작고 숫자 특징으로 되어 있어서, 딥러닝보다 수업에서 배운 고전 모델이 더 알맞습니다. 선형 모델, 커널 SVM, 트리 앙상블 두 가지를 하이퍼파라미터 설정 22가지로 시험합니다. 표본의 약 3%는 고친 오타가 하나도 없어서, 학습 데이터의 중앙값으로 채우고 "없음" 표시를 붙입니다.
 
-(화면 아래 카드: 로지스틱 회귀 C 3개, RBF SVM C 3개 × gamma 4개 = 12, 랜덤 포레스트 깊이 3개, 그래디언트 부스팅 학습률 2개 × 깊이 2개 = 4. 합계 22. 정확한 비율은 2.9%입니다.)
+(화면 부제: 데이터가 작은 숫자 표라서 딥러닝 대신 수업 모델을 씀. 아래 카드: 로지스틱 회귀 C 3개, RBF SVM C 3개 × gamma 4개 = 12, 랜덤 포레스트 깊이 3개, 그래디언트 부스팅 학습률 2개 × 깊이 2개 = 4. 합계 22. 정확한 비율은 2.9%입니다.)
 
 ## 9. Choose on Day 2, test once on Day 3 (35초)
 
@@ -105,9 +105,9 @@
 
 ## 11. Does correction behavior help? (45초)
 
-> **RQ2**: what do typos and corrections **add to rhythm**? **Plus 21 points**. But the 95% interval runs from **−14 to +57**, so it **includes zero**: **positive, not confirmed**. Adding only the correction episodes, x9 to x12, changes **nothing**. On the right, we **shuffle** one feature at a time: **x4**, the pause before a new word, matters **most**; the correction timings x9 to x11 **do not help**.
+> **RQ2**: what do typos and corrections **add to rhythm**? **Plus 21 points**. But the 95% interval runs from **−14 to +57**, so it **includes zero**: **positive, not confirmed**. Adding only the correction episodes, x9 to x12, adds **nothing here**. On the right, we **shuffle** one feature at a time: **x4**, the pause before a new word, matters **most**; the correction features x9 to x11 **barely matter**.
 
-RQ2: 오타와 수정 특징이 리듬에 무엇을 더할까요? +21%p입니다. 하지만 95% 구간이 −14에서 +57까지라 0을 포함합니다. 플러스지만 확정은 아닙니다. 수정 과정 x9~x12만 더하면 아무 변화가 없습니다. 오른쪽은 특징을 하나씩 섞어 본 결과입니다. x4(단어 시작 전 멈춤)가 가장 중요하고, 수정 타이밍 x9~x11은 도움이 되지 않습니다.
+RQ2: 오타와 수정 특징이 리듬에 무엇을 더할까요? +21%p입니다. 하지만 95% 구간이 −14에서 +57까지라 0을 포함합니다. 플러스지만 확정은 아닙니다. 수정 과정 x9~x12만 더하면 이번 실험에서는 더해지는 것이 없습니다. 오른쪽은 특징을 하나씩 섞어 본 결과입니다. x4(단어 시작 전 멈춤)가 가장 중요하고, 수정 특징 x9~x11은 거의 영향이 없습니다(x10은 시간이 아니라 글자 수).
 
 (화면 왼쪽: C − A +21, 구간 −14~+57이 점선 0을 걸침(랜덤 포레스트 vs 로지스틱 회귀). 그 아래 C − D 0(랜덤 포레스트 vs 그래디언트 부스팅). 아래 줄: 같은 모델끼리 비교하면 로지스틱 회귀 0, RBF SVM +14, 랜덤 포레스트 +21*, 그래디언트 부스팅 +21*(* 구간이 0보다 위). 오른쪽: 특징을 섞었을 때 3일차 정확도가 떨어지는 정도. x4 약 34%p, x1 약 10%p. 0보다 아래 막대는 "도움 없음"이고 잡음 범위입니다.)
 
@@ -115,11 +115,11 @@ RQ2: 오타와 수정 특징이 리듬에 무엇을 더할까요? +21%p입니다
 
 ## 12. Does it hold up on another day? (35초)
 
-> **RQ3**: does it **last**? Same day **79%**, Next day **75%**, Two days later **86%**, all **far above chance**, the light bars. This is **not a fair race**: each test has **different people**, and the Day 3 model learns from **two days**. Trained on **Day 1 only**, Day 3 gives **64%**. So with **two days** of training, accuracy **does not fall** on a later day.
+> **RQ3**: does it **last**? Same day **79%**, Next day **75%**, Two days later **86%**, all **far above chance**, the light bars. This is **not a fair race**: each test has **different people**, and the Day 3 model learns from **two days**. Trained on **Day 1 only**, Day 3 gives **64%**. So it **still works** on a later day; **two training days** seem to help.
 
-RQ3: 오래 갈까요? 같은 날 79%, 다음 날 75%, 이틀 뒤 86%로 모두 찍기(옅은 막대)보다 훨씬 높습니다. 공정한 비교는 아닙니다. 테스트마다 사람이 다르고, 3일차 모델은 이틀치로 배웁니다. 1일차로만 학습하면 3일차는 64%입니다. 그러니 이틀치로 학습하면 다음 날에도 정확도가 떨어지지 않습니다.
+RQ3: 오래 갈까요? 같은 날 79%, 다음 날 75%, 이틀 뒤 86%로 모두 찍기(옅은 막대)보다 훨씬 높습니다. 공정한 비교는 아닙니다. 테스트마다 사람이 다르고, 3일차 모델은 이틀치로 배웁니다. 1일차로만 학습하면 3일차는 64%입니다. 그러니 다른 날에도 여전히 통하고, 이틀치로 학습한 것이 도움이 된 것으로 보입니다.
 
-(화면 오른쪽: 각 막대가 무엇으로 학습하고 무엇으로 평가했는지. 같은 날 = Day 1 공통 문장 학습, Day 1 새 문장 평가, 기본 설정. 다음 날 = 설정을 고른 날이라 낙관적. 그룹마다 인원이 달라 찍기 수준도 다릅니다: 17명 6%, 10명 10%, 7명 14%. 리듬 A는 62% / 75% / 64%. 맨 아래: "Day 1 training only: 64% on Day 3 (95%: 36–86%)", 미리 정해 둔 보조 확인입니다.)
+(화면 오른쪽: 각 막대가 무엇으로 학습하고 무엇으로 평가했는지. 같은 날 = Day 1 공통 문장 학습, Day 1 새 문장 평가, 기본 설정. 다음 날 = 설정을 고른 날이라 낙관적. 그룹마다 인원이 달라 찍기 수준도 다릅니다: 17명 6%, 10명 10%, 7명 14%. 리듬 A는 62% / 75% / 64%. 맨 아래: "All 12, Day 1 training only: 64% on Day 3 (95%: 36–86%)", 미리 정해 둔 보조 확인입니다. 옆 회색 막대 Rhythm 64%와 다른 숫자이니, 이 문장을 말할 때 오른쪽 아래를 가리키세요.)
 
 ## 13. What this study does not show (20초)
 
@@ -131,11 +131,11 @@ RQ3: 오래 갈까요? 같은 날 79%, 다음 날 75%, 이틀 뒤 86%로 모두 
 
 ## 14. 마무리 (30초)
 
-> To sum up: typing **can pick out a person**, at least in a **small group**. From **five sentences** on a phone, we found the right typist **86%** of the time among **7** people, on a **new day**; chance is **14%**. Typos and corrections alone **beat chance**; adding them to rhythm gave **+21 points**, **not yet confirmed**. Try it on our **project page**. Thank you!
+> To sum up: typing **can pick out a person**, at least in a **small group**. From **five sentences** on a phone, we found the right typist **86%** of the time among **7 known** people, on a **new day**; chance is **14%**. Typos and corrections alone **beat chance**; adding them to rhythm gave **+21 points**, **not yet confirmed**. Try it on our **project page**. Thank you!
 
-정리하면, 적어도 작은 그룹에서는 타이핑으로 사람을 가려낼 수 있습니다. 휴대폰에서 친 5문장으로, 다른 날 7명 중 맞는 사람을 86%의 경우 찾았습니다. 찍기는 14%입니다. 오타와 수정만으로도 찍기보다 높았고, 리듬에 더하면 +21%p였지만 아직 확정은 아닙니다. 프로젝트 페이지에서 직접 해 보세요. 감사합니다!
+정리하면, 적어도 작은 그룹에서는 타이핑으로 사람을 가려낼 수 있습니다. 휴대폰에서 친 5문장으로, 다른 날, 미리 학습한 7명 중 맞는 사람을 86%의 경우 찾았습니다. 찍기는 14%입니다. 오타와 수정만으로도 찍기보다 높았고, 리듬에 더하면 +21%p였지만 아직 확정은 아닙니다. 프로젝트 페이지에서 직접 해 보세요. 감사합니다!
 
-(화면: 86% 옆에 "right person among 7, on a new day / random guessing: 14%". RQ1 "57%, above chance", RQ2 "+21 points (95% interval −14 to +57), not confirmed", RQ3 "75%–86% on every day, each far above chance". 오른쪽 QR과 페이지 주소. 마지막에 "Questions?")
+(화면: 86% 옆에 "right person among 7, on a new day / random guessing: 14%". RQ1 "57%, above chance", RQ2 "+21 points (95% interval −14 to +57), not confirmed", RQ3 "Far above chance on a new day: 86% (64% if trained on Day 1 only)". 오른쪽 QR과 페이지 주소. 마지막에 "Questions?")
 
 ---
 

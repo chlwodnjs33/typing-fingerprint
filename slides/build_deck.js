@@ -458,7 +458,7 @@ ${num(DS.typos_left)} left in`],
 // ================================================================= 8. Pipeline and classifiers
 {
   const s = content("Five sentences in, a ranked list of people out",
-    "A classifier learns each person's pattern from labelled samples, then names who typed a new one.",
+    "A classifier learns each person's pattern and names who typed a new sample. Our data is small and numeric, so we use classic course models, not deep learning.",
     "Method");
   const steps = [["Five sentences", "pooled from one session into one sample"],
     ["12 features", `per-typo times: median per sample; no fixed typo (${pct(DS.samples_without_fixed_typo)} of samples): filled and flagged; scaled on training data`],
@@ -613,7 +613,7 @@ ${num(DS.typos_left)} left in`],
   }
   const impTop = res && res.importance ? [...res.importance.features].sort((a, b) => b.mean - a.mean)[0] : null;
   const corrNone = res && res.importance && res.importance.features.filter(f => f.group === "correction" && ["x9", "x10", "x11"].includes(f.id)).every(f => f.mean <= 0);
-  s.addNotes(main ? `(45 s) RQ2: what do typos and corrections add to rhythm? ${tied ? "Both get exactly the same samples right, so this test cannot separate them." : `${points(main.diff).replace(/^\+/, "Plus ")}. ${main.ci && main.ci[0] <= 0 && main.ci[1] >= 0 ? `But the 95% interval runs from ${signed(main.ci[0])} to ${signed(main.ci[1])}, so it includes zero: ${main.diff > 0 ? "positive, not confirmed" : "no difference we can detect"}.` : main.ci && main.ci[0] > 0 ? "The whole interval is above zero, so correction adds information rhythm does not have." : "Here the extra features hurt."}`}${mainCD ? ` Adding only the correction episodes, x9 to x12, ${Math.abs(mainCD.diff) < 0.005 ? "changes nothing" : `changes it by ${points(mainCD.diff)}`}.` : ""}${impTop ? ` On the right, we shuffle one feature at a time: ${impTop.id}, the ${FEAT_LABEL[impTop.id]}, matters most${corrNone ? "; the correction timings x9 to x11 do not help" : ""}.` : ""}`
+  s.addNotes(main ? `(45 s) RQ2: what do typos and corrections add to rhythm? ${tied ? "Both get exactly the same samples right, so this test cannot separate them." : `${points(main.diff).replace(/^\+/, "Plus ")}. ${main.ci && main.ci[0] <= 0 && main.ci[1] >= 0 ? `But the 95% interval runs from ${signed(main.ci[0])} to ${signed(main.ci[1])}, so it includes zero: ${main.diff > 0 ? "positive, not confirmed" : "no difference we can detect"}.` : main.ci && main.ci[0] > 0 ? "The whole interval is above zero, so correction adds information rhythm does not have." : "Here the extra features hurt."}`}${mainCD ? ` Adding only the correction episodes, x9 to x12, ${Math.abs(mainCD.diff) < 0.005 ? "adds nothing here" : `changes it by ${points(mainCD.diff)}`}.` : ""}${impTop ? ` On the right, we shuffle one feature at a time: ${impTop.id}, the ${FEAT_LABEL[impTop.id]}, matters most${corrNone ? "; the correction features x9 to x11 barely matter" : ""}.` : ""}`
     : "RQ2 slide: filled in on December 8.");
 }
 
@@ -648,11 +648,11 @@ ${num(DS.typos_left)} left in`],
         { x: 7.75, y, w: 4.98, h: 1.05, fontSize: 16 });
     });
     const d1 = SEC && SEC.day1_only && SEC.day1_only.sets.C;
-    if (d1) text(s, [{ text: "Day 1 training only: ", options: { bold: true } }, { text: `${pct(d1.top1)} on Day 3 (95%: ${ciText(d1.ci)}), a planned secondary check` }],
+    if (d1) text(s, [{ text: "All 12, Day 1 training only: ", options: { bold: true } }, { text: `${pct(d1.top1)} on Day 3 (95%: ${ciText(d1.ci)}), a planned secondary check` }],
       { x: 7.75, y: 6.5, w: 4.98, h: 0.45, fontSize: 13, color: COL.slate });
   }
   const d1n = SEC && SEC.day1_only && SEC.day1_only.sets.C;
-  s.addNotes(cPts ? `(35 s) RQ3: does it last? ${cPts.map(p => `${short(p)} ${pct(p.top1)}`).join(", ")}, all far above chance, the light bars. This is not a fair race: each test has different people, and the Day 3 model learns from two days. ${d1n ? `Trained on Day 1 only, Day 3 gives ${pct(d1n.top1)}. ` : ""}So with two days of training, accuracy ${drop > 0.05 ? "still drops on a later day" : "does not fall on a later day"}.`
+  s.addNotes(cPts ? `(35 s) RQ3: does it last? ${cPts.map(p => `${short(p)} ${pct(p.top1)}`).join(", ")}, all far above chance, the light bars. This is not a fair race: each test has different people, and the Day 3 model learns from two days. ${d1n ? `Trained on Day 1 only, Day 3 gives ${pct(d1n.top1)}. ` : ""}${drop > 0.05 ? "So accuracy still drops on a later day." : `So it still works on a later day${d1n && d1n.top1 < cPts[cPts.length - 1].top1 ? "; two training days seem to help" : ""}.`}`
     : "RQ3 slide: filled in on December 8.");
 }
 
@@ -694,11 +694,12 @@ ${num(DS.typos_left)} left in`],
     { x: 4.3, y: 2.75, w: 5.0, h: 0.9, fontSize: 18, color: COL.panel, valign: "middle" });
     const B = res.sets.B, ot = res.over_time && res.over_time.C ? res.over_time.C.points : [];
     const same = ot.find(p => p.split === "same_day"), later = ot[ot.length - 1];
+    const d1n = SEC && SEC.day1_only && SEC.day1_only.sets.C;
     const found = [
       ["RQ1", `Typos and corrections alone: ${pct(B.top1)}, ${B.ci && B.ci[0] > res.chance ? "above chance" : "not clearly above chance"}.`],
       ["RQ2", main ? (tied ? "Adding them to rhythm: no difference this test can detect."
         : `Adding them to rhythm: ${points(main.diff)}${main.ci ? ` (95% interval ${signed(main.ci[0])} to ${signed(main.ci[1])})` : ""}, ${main.ci && main.ci[0] > 0 ? "a confirmed gain" : main.ci && main.ci[1] < 0 ? "a loss" : "not confirmed"}.`) : "Adding them to rhythm: not computed."],
-      ["RQ3", ot.length > 1 ? `${pct(Math.min(...ot.map(p => p.top1)))}–${pct(Math.max(...ot.map(p => p.top1)))} on every day, each far above chance.` : "Tested on a new day only."],
+      ["RQ3", ot.length > 1 ? `Far above chance on a new day: ${pct(later.top1)}${d1n ? ` (${pct(d1n.top1)} if trained on Day 1 only)` : ""}.` : "Tested on a new day only."],
     ];
     found.forEach(([k, line1], i) => {
       text(s, k, { x: 0.8, y: 3.95 + i * 0.42, w: 0.8, h: 0.38, fontSize: 16, bold: true, color: COL.paper });
@@ -712,7 +713,7 @@ ${num(DS.typos_left)} left in`],
   text(s, [{ text: "Try it yourself", options: { bold: true, breakLine: true } }, { text: "chlwodnjs33.github.io/", options: { breakLine: true } }, { text: "typing-fingerprint" }],
     { x: 10.0, y: 3.8, w: 2.73, h: 1.0, fontSize: 14, color: COL.panel });
   ticks(s, ROWS[1] || ROWS[0], 0.8, 12.5, 6.45, 0.26, 0.42);
-  s.addNotes("(30 s) To sum up: " + (res ? `${strong ? "typing can pick out a person, at least in a small group. " : ""}From five sentences on a phone, we found the right typist ${pct(C12.top1)} of the time among ${res.n_users} people, on a new day; chance is ${pct(res.chance)}. Typos and corrections alone ${res.sets.B.ci && res.sets.B.ci[0] > res.chance ? "beat" : "do not clearly beat"} chance${main && !tied ? `; adding them to rhythm gave ${points(main.diff)}${main.ci && main.ci[0] <= 0 && main.ci[1] >= 0 ? ", not yet confirmed" : ""}` : ""}.` : "our question is whether five sentences are enough to tell who typed them.") +
+  s.addNotes("(30 s) To sum up: " + (res ? `${strong ? "typing can pick out a person, at least in a small group. " : ""}From five sentences on a phone, we found the right typist ${pct(C12.top1)} of the time among ${res.n_users} known people, on a new day; chance is ${pct(res.chance)}. Typos and corrections alone ${res.sets.B.ci && res.sets.B.ci[0] > res.chance ? "beat" : "do not clearly beat"} chance${main && !tied ? `; adding them to rhythm gave ${points(main.diff)}${main.ci && main.ci[0] <= 0 && main.ci[1] >= 0 ? ", not yet confirmed" : ""}` : ""}.` : "our question is whether five sentences are enough to tell who typed them.") +
     " Try it on our project page. Thank you!");
   stamp(s, true);
 

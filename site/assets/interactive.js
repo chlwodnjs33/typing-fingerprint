@@ -137,7 +137,7 @@
     }
 
     const clock = $('replay-clock'), btn = $('replay-btn'), btnLabel = btn.querySelector('span');
-    let current = reduce ? maxT : 0, start = null, raf = null;
+    let current = maxT, start = null, raf = null;
     function draw(t) {
       current = t;
       for (const v of views) {
@@ -171,7 +171,7 @@
     let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 100); });
     if (!reduce && 'IntersectionObserver' in window) {
       let played = false;
-      new IntersectionObserver(es => { if (!played && es[0].isIntersecting) { played = true; play(); } }, { threshold: 0.5 }).observe(rowsEl);
+      new IntersectionObserver(es => { if (!played && es[0].isIntersecting) { played = true; play(); } }, { threshold: 0.15 }).observe(rowsEl);
     } else draw(maxT);
   })();
 
@@ -384,6 +384,9 @@
       note.textContent = `Your numbers come from ${done.length} sentence${done.length === 1 ? '' : 's'}; the model uses five. ` +
         (stats ? `Bands show the middle 50% (dark) and 80% (light) of ${stats.n_people} participants, each summarized over all their sentences.` : '');
       status.textContent = `Sentence ${done.length} done. Your features are updated below.`;
+      $('try-msg').classList.remove('warn');
+      $('try-msg').textContent = done.length === 5 ? 'That is one full sample, the size the model uses. Your 12 numbers are below.'
+        : done.length > 5 ? `${done.length} sentences so far; your numbers below use all of them.` : `Sentence ${done.length} done. Your 12 numbers are below.`;
     }
 
     function setPrompt() {
@@ -399,6 +402,10 @@
       const target = SENTENCES[idx % SENTENCES.length];
       renderTyped($('try-typed'), after, target, true);
       next.disabled = after.trim() !== target;
+      const msg = $('try-msg');
+      if (!next.disabled) { msg.textContent = 'Matches. Press Enter or Done to continue.'; msg.classList.remove('warn'); }
+      else if (after.length >= target.length - 1) { msg.textContent = 'Fix the underlined letters to continue. Capitals and punctuation count.'; msg.classList.add('warn'); }
+      else { msg.textContent = ''; msg.classList.remove('warn'); }
       drawStrip();
     });
     box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!next.disabled) next.click(); } });
@@ -410,7 +417,7 @@
       if (idx >= SENTENCES.length) { idx = 0; }
       setPrompt(); box.focus();
     });
-    reset.addEventListener('click', () => { done = []; idx = 0; out.hidden = true; status.textContent = 'Cleared.'; setPrompt(); box.focus(); });
+    reset.addEventListener('click', () => { done = []; idx = 0; out.hidden = true; status.textContent = 'Cleared.'; $('try-msg').textContent = ''; setPrompt(); box.focus(); });
     addEventListener('resize', drawStrip);
     if (!stats) $('try-legend').hidden = true;
     setPrompt();

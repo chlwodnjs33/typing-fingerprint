@@ -6,9 +6,11 @@
   const tip = document.getElementById('tip');
   const $ = id => document.getElementById(id);
   const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
-  const pts = (v, d = 1) => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(d) + ' pts';
+  const pts = (v, d = 1) => Math.abs(v) < 5e-4 ? '0 pts' : (v > 0 ? '+' : '−') + Math.abs(v * 100).toFixed(d) + ' pts';
   const ciText = ci => ci ? ` (95% CI ${pct(ci[0])}–${pct(ci[1])})` : '';
   const FAMILY = { logreg: 'Logistic Regression', svm: 'SVM (RBF)', rf: 'Random Forest', gbdt: 'Gradient Boosting' };
+  const FAMILY_IN_TEXT = { logreg: 'logistic regression', svm: 'RBF SVM', rf: 'random forest', gbdt: 'gradient boosting' };
+  const famText = f => FAMILY_IN_TEXT[f] || f;
   const GROUP_LABEL = { rhythm: 'Rhythm', errors: 'Errors and deleting', correction: 'Correction' };
 
   function el(tag, attrs, parent) {
@@ -88,25 +90,28 @@
       el('path', { d: n === 1 ? `M${L},${Y(c[0])}H${R}` : d, class: 'chance' }, svg);
       if (!narrow) text(svg, X(n - 1) + 10, Y(c[n - 1]) + 4, 'Random guess', 'chance-lbl');
     }
-    for (const s of opt.series) {
+    const m = opt.series.length;
+    opt.series.map((s, k) => [s, k]).reverse().forEach(([s, k]) => {
+      const dx = m > 1 ? (k - (m - 1) / 2) * -7 : 0, Xs = i => X(i) + dx;
       const g = el('g', { class: s.cls }, svg);
       const present = s.points.map((p, i) => [p, i]).filter(([p]) => p);
-      el('path', { d: present.map(([p, i], k) => `${k ? 'L' : 'M'}${X(i)},${Y(p.v)}`).join(''), class: 'line' }, g);
+      const path = el('path', { d: present.map(([p, i], j) => `${j ? 'L' : 'M'}${Xs(i)},${Y(p.v)}`).join(''), class: 'line' }, g);
+      if (opt.dashedLines) path.setAttribute('stroke-dasharray', '4 5');
       for (const [p, i] of present) {
-        if (p.ci) el('line', { x1: X(i), x2: X(i), y1: Y(p.ci[0]), y2: Y(p.ci[1]), class: 'ci' }, g);
-        el('circle', { cx: X(i), cy: Y(p.v), r: 5, class: 'dot' }, g);
-        const hit = el('circle', { cx: X(i), cy: Y(p.v), r: 14, class: 'hit' }, svg);
+        if (p.ci) el('line', { x1: Xs(i), x2: Xs(i), y1: Y(p.ci[0]), y2: Y(p.ci[1]), class: 'ci' }, g);
+        el('circle', { cx: Xs(i), cy: Y(p.v), r: 5, class: 'dot' }, g);
+        const hit = el('circle', { cx: Xs(i), cy: Y(p.v), r: 14, class: 'hit' }, svg);
         hover(hit, p.tip);
       }
       const last = present[present.length - 1];
-      if (last && !narrow) text(svg, X(last[1]) + 10, Y(last[0].v) + 4, s.name, 'direct ' + s.cls);
-    }
+      if (last && !narrow) text(svg, Xs(last[1]) + 10, Y(last[0].v) + 4, s.name, 'direct ' + s.cls);
+    });
   }
 
   function heatmap(container, matrix, opt) {
     const n = matrix.length;
     const W0 = Math.max(280, container.clientWidth);
-    const side = Math.min(W0 - 40, 460), cell = side / n, L = 30, T = 8;
+    const side = Math.min(W0 - 70, 320), cell = side / n, L = 58, T = 26;
     const H = T + side + 40, Wd = L + side + 10;
     container.innerHTML = '';
     const svg = el('svg', { viewBox: `0 0 ${Wd} ${H}`, width: Wd, height: H, class: 'chart-svg', role: 'img', 'aria-label': (opt && opt.label) || '' }, container);
@@ -114,13 +119,18 @@
     el('rect', { x: L, y: T, width: side, height: side, class: 'heat-bg' }, svg);
     matrix.forEach((row, i) => row.forEach((v, j) => {
       if (v) el('rect', { x: L + j * cell + 0.5, y: T + i * cell + 0.5, width: cell - 1, height: cell - 1,
-        class: 'heat', 'fill-opacity': 0.25 + 0.75 * v / max }, svg);
+        class: 'heat', 'fill-opacity': 0.2 + 0.5 * v / max }, svg);
+      if (v) text(svg, L + (j + .5) * cell, T + (i + .5) * cell + 5, String(v), 'heat-n', 'middle');
       const hit = el('rect', { x: L + j * cell, y: T + i * cell, width: cell, height: cell, class: 'hit' }, svg);
       hover(hit, [`Person #${i + 1}, predicted as #${j + 1}`, `${v} sample${v === 1 ? '' : 's'}${i === j ? ' (correct)' : ''}`]);
     }));
+    for (let k = 0; k < n; k++) {
+      text(svg, L + (k + .5) * cell, T - 8, '#' + (k + 1), 'tick', 'middle');
+      text(svg, L - 8, T + (k + .5) * cell + 4, '#' + (k + 1), 'tick', 'end');
+    }
     text(svg, L + side / 2, T + side + 22, 'Predicted person', 'axis-title', 'middle');
     const yt = text(svg, 0, 0, 'True person', 'axis-title', 'middle');
-    yt.setAttribute('transform', `translate(${L - 12},${T + side / 2}) rotate(-90)`);
+    yt.setAttribute('transform', `translate(${L - 40},${T + side / 2}) rotate(-90)`);
   }
 
   function bars(container, items, opt) {
@@ -213,14 +223,14 @@
     // main table
     const rows = Object.keys(sets).map(s => {
       const x = sets[s];
-      return `<tr${s === main ? ' class="main"' : ''}><td>${s}: ${x.label}<span class="ci-t">${x.columns}</span></td><td class="nw">${fam(x.family)}</td>` +
+      return `<tr${s === main ? ' class="main"' : ''}><td>${s}: ${x.label}<span class="ci-t">${x.columns}, ${famText(x.family)}</span></td>` +
         `<td class="n">${pct(x.top1, 1)}${x.ci ? `<span class="ci-t">${pct(x.ci[0])} to ${pct(x.ci[1])}</span>` : ''}` +
         `${x.exact_ci ? `<span class="ci-t">exact ${pct(x.exact_ci[0])} to ${pct(x.exact_ci[1])}</span>` : ''}</td>` +
         `<td class="n">${pct(x.top3, 1)}</td><td class="n">${pct(x.eer, 1)}</td></tr>`;
     }).join('');
-    $('tbl-main').innerHTML = '<table><caption class="sr-only">Accuracy by feature set</caption><thead><tr><th scope="col">Feature set</th>' +
-      '<th scope="col">Model</th><th scope="col" class="n">Top-1</th><th scope="col" class="n">Top-3</th><th scope="col" class="n">EER</th></tr></thead><tbody>' +
-      rows + `<tr><td>Random guess</td><td></td><td class="n">${pct(R.chance, 1)}</td><td class="n">${pct(Math.min(1, 3 * R.chance), 1)}</td><td class="n">50.0%</td></tr></tbody></table>`;
+    $('tbl-main').innerHTML = '<table><caption class="sr-only">Accuracy by feature set</caption><thead><tr><th scope="col">Feature set and model</th>' +
+      '<th scope="col" class="n">Top-1</th><th scope="col" class="n">Top-3</th><th scope="col" class="n">EER</th></tr></thead><tbody>' +
+      rows + `<tr><td>Random guess</td><td class="n">${pct(R.chance, 1)}</td><td class="n">${pct(Math.min(1, 3 * R.chance), 1)}</td><td class="n">50.0%</td></tr></tbody></table>`;
 
     // abstract
     const abs = $('abs-result');
@@ -232,7 +242,10 @@
         (ca.ci && !caSure ? ', an interval that includes zero.' : '.') : '');
 
     // data count
-    $('data-n').textContent = `The final evaluation chooses among the ${R.n_users} people with test data.`;
+    const DS = window.DATASET, byDay = DS && DS.people_by_day;
+    $('data-n').textContent = byDay
+      ? `${DS.people_joined} people joined; ${byDay[1]} completed a valid Day 1, ${byDay[2]} came back for Day 2 and ${byDay[3]} for Day 3. The final test chooses among those ${R.n_users}.`
+      : `The final evaluation chooses among the ${R.n_users} people with test data.`;
     if ($('lim-n')) $('lim-n').textContent = R.n_users;
 
     // analysis
@@ -269,6 +282,30 @@
     concl.textContent = pre + rq1 + rq2 + ' More participants, other phones and free typing are the natural next steps.';
   }
 
+  /* The result line under the one-line summary, and one answer per research question at the top of Results. */
+  function heroAndAnswers(R, main) {
+    const c = R.sets[main], right = Math.round(c.top1 * R.n_test_bundles);
+    const hero = $('hero-result');
+    if (R.status === 'final') {
+      hero.innerHTML = `<b>${pct(c.top1)}</b> right person among ${R.n_users}, on a new day and sentences never typed before ` +
+        `(${right} of ${R.n_test_bundles} test samples). Random guessing: ${pct(R.chance)}. <a href="#results">See the results</a>`;
+      hero.hidden = false;
+    }
+    const B = R.sets.B, ca = (R.comparisons || []).find(x => x.a === 'C' && x.b === 'A' && x.selected);
+    const d1 = R.status === 'final' && window.SECONDARY && window.SECONDARY.day1_only && window.SECONDARY.day1_only.sets.C;
+    const ans = [];
+    if (B) ans.push(['RQ1', 'Typos and corrections alone?', above(B.ci, R.chance)
+      ? `Yes: ${pct(B.top1)}, against ${pct(R.chance)} by chance.` : `Not clearly: ${pct(B.top1)}, against ${pct(R.chance)} by chance.`]);
+    if (ca) ans.push(['RQ2', 'Do they add to rhythm?', ca.ci && ca.ci[0] <= 0 && ca.ci[1] >= 0
+      ? `Not shown yet: ${pts(ca.diff, 0).replace(' pts', ' points')}, but the 95% interval (${pts(ca.ci[0], 0).replace(' pts', '')} to ${pts(ca.ci[1], 0).replace(' pts', ' points')}) includes zero.`
+      : `${pts(ca.diff, 0).replace(' pts', ' points')} (95% interval ${pts(ca.ci[0], 0)} to ${pts(ca.ci[1], 0)}).`]);
+    if (R.split === 'cross_day') ans.push(['RQ3', 'Does it work on another day?', `Yes: ${pct(c.top1)} on Day 3` +
+      (d1 ? `; ${pct(d1.top1)} when trained on Day 1 only.` : '.')]);
+    const ol = $('rq-answers');
+    ol.innerHTML = ans.map(([id, q, a]) => `<li><span class="id">${id}</span><span><span class="q">${q}</span>${a}</span></li>`).join('');
+    ol.hidden = !ans.length;
+  }
+
   function render(R) {
     const sets = R.sets, order = Object.keys(sets);
     const main = sets.C ? 'C' : order[order.length - 1];
@@ -278,7 +315,7 @@
     $('stat-n').textContent = R.n_users;
     $('stat-chance').textContent = pct(R.chance, R.chance < 0.1 ? 1 : 0);
     $('stat-top1').textContent = pct(sets[main].top1);
-    $('stat-top1-lab').textContent = `top-1 accuracy, tested ${R.split_label.replace(/^Two/, 'two').replace(/^Next/, 'next').replace(/^Same/, 'same')}, on sentences never typed before` +
+    $('stat-top1-lab').textContent = `top-1 accuracy (right person ranked first), tested ${R.split_label.replace(/^Two/, 'two').replace(/^Next/, 'next').replace(/^Same/, 'same')}, on sentences never typed before` +
       (sets[main].ci ? ` (95% CI ${pct(sets[main].ci[0])}–${pct(sets[main].ci[1])})` : '');
     document.querySelectorAll('.stat').forEach(s => s.classList.remove('pending'));
     $('stat-note').textContent = R.status === 'final' ? '' : R.status === 'synthetic'
@@ -293,6 +330,7 @@
         ? 'Synthetic data. These numbers come from simulated participants and only preview the layout. They are not results.'
         : 'Preliminary results: models trained on Day 1 and tested on Day 2. The final Day 3 evaluation is pending.';
     }
+    heroAndAnswers(R, main);
     $('results-intro').textContent = `${R.n_users} people, ${R.n_test_bundles} test samples of ${R.bundle} sentences each. ` +
       `Test: ${R.split_label}. Random guessing would be right ${pct(R.chance, 1)} of the time.`;
     writeText(R, main);
@@ -350,7 +388,8 @@
         (sel.ci ? (sure ? (sel.diff > 0 ? 'The interval is above zero: correction behavior adds information that rhythm alone does not carry.'
           : 'The interval is below zero: adding these features hurt.')
           : 'The interval includes zero, so with this many people we cannot claim a difference either way.') : '') +
-        (cd ? ` The correction episodes alone (x9–x12 added to x1–x8) change accuracy by ${ciT(cd)}. Grey rows: C − A for each model family.` : '');
+        (sel.family_a !== sel.family_b ? ` C uses ${famText(sel.family_a)} and A ${famText(sel.family_b)}, so part of this gap may come from the model; the grey rows hold the model fixed.` : '') +
+        (cd ? ` Adding only the correction episodes (x9–x12 to x1–x8) changes accuracy by ${cd.ci && !cd.ci[0] && !cd.ci[1] && !cd.diff ? '0 points, in every resample' : ciT(cd)}.` : '');
     }
 
     // 3. over time
@@ -365,7 +404,7 @@
     const labels = { same_day: 'Same day', dev: 'Next day', cross_day: 'Two days later' };
     const ref = ot.C || Object.values(ot)[0];
     const tp = splits.map(sp => ref.points.find(q => q.split === sp) || {});
-    const drawTime = () => lineChart($('fig-time'), { xs: splits.map(s => labels[s]), series: timeSeries,
+    const drawTime = () => lineChart($('fig-time'), { xs: splits.map(s => labels[s]), series: timeSeries, dashedLines: true,
       chance: tp.map(p => p.chance || R.chance), xTitle: 'Time between the training and test sessions',
       label: 'Top-1 accuracy over time: ' + timeSeries.map(s => s.name + ' ' + s.points.map((p, i) => p ? `${labels[splits[i]].toLowerCase()} ${pct(p.v)}` : '').filter(Boolean).join(', ')).join('; ') + '.' });
     legend('leg-time', [['s1', 'C: all 12 features'], ['sbase', 'A: rhythm only'], ['chance', 'Random guess (1 in group size)', 'dash']]);
@@ -411,7 +450,7 @@
       drawConf = () => heatmap($('fig-conf'), M, { label: `Confusion matrix for ${M.length} people. Details in the caption below.` });
       const perfect = M.filter((row, i) => row[i] === row.reduce((a, b) => a + b, 0) && row[i] > 0).length;
       const never = M.filter((row, i) => row[i] === 0).length;
-      $('cap-conf').innerHTML = `<b>Each row is one participant; darker cells hold more test samples.</b> A perfect model fills only the diagonal. ` +
+      $('cap-conf').innerHTML = `<b>Each row is one participant with 2 test samples; the number in a cell counts them.</b> A perfect model fills only the diagonal. ` +
         `${perfect} of ${M.length} people were recognized in every test sample; ${never} ${never === 1 ? 'was' : 'were'} never recognized. ` +
         `Model: set C, ${fam(R.confusion.family)}. People are shown as anonymous numbers.`;
     }
